@@ -119,3 +119,62 @@ export function StudentGradebookPanel({ token, assignments }: StudentGradebookPa
                   </span>
                 )}
               </div>
+            </div>
+
+            <div className="bg-teal-50/70 border border-teal-200 rounded-xl p-5">
+              <div className="text-xs font-medium text-teal-700">
+                Peer Review Avg (w₃ = {weights?.w3PeerReview})
+              </div>
+              <div className="font-display text-2xl font-bold text-teal-950 mt-1 tabular-nums">
+                {entry.peerReviewAverage !== null ? `${entry.peerReviewAverage}` : 'Pending'}
+              </div>
+              <div className="text-xs text-teal-800/80 mt-1 tabular-nums">
+                {entry.completedReviewsReceived} completed review(s) received
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-xl p-5 shadow-sm">
+              <div className="text-xs font-medium text-sky-200">Composite Final Grade (G)</div>
+              <div className="font-display text-3xl font-bold mt-1 tabular-nums">
+                {entry.compositeGrade} / 100
+              </div>
+              <div className="text-xs text-blue-100 mt-1">Weighted OBE Aggregate</div>
+            </div>
+          </div>
+
+          {/* Anonymized Feedback Received */}
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-gradient-to-r from-slate-50 to-teal-50/40">
+              <h3 className="font-display text-sm font-semibold text-slate-900">
+                Anonymized Peer Feedback Received
+              </h3>
+            </div>
+
+            {data?.receivedFeedback.length === 0 ? (
+              <div className="p-8 text-center text-sm text-slate-500">
+                Peer reviewers have not yet submitted evaluations for your submission.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200">
+                {data?.receivedFeedback.map((fb) => (
+                  <div key={fb.id} className="p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-teal-800">
+                        {fb.reviewerLabel}
+                      </span>
+                      <div className="text-xs font-mono text-indigo-700 font-medium tabular-nums">
+                        PO-2: {fb.rubric?.po2ProblemAnalysis} · PO-3: {fb.rubric?.po3DesignStructure}{' '}
+                        · PO-10: {fb.rubric?.po10Communication} · Avg: {fb.averageScore}
+                      </div>
+                    </div>
+                    <p className="text-sm text-slate-700 leading-relaxed">{fb.feedback}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
