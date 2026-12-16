@@ -558,3 +558,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                           id="reg-password"
                           type="password"
                           required
+                          minLength={6}
+                          value={regPassword}
+                          onChange={(e) => setRegPassword(e.target.value)}
+                          placeholder="Choose a password"
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                        />
+                      </div>
+
+                      {regRole === 'INSTRUCTOR' && instructorRequiresInvite && (
+                        <div>
+                          <label
+                            htmlFor="reg-invite-code"
+                            className="block text-xs font-medium text-slate-700 mb-1"
+                          >
+                            Instructor Invite Code
+                          </label>
+                          <input
+                            id="reg-invite-code"
+                            type="password"
+                            required
+                            value={regInviteCode}
+                            onChange={(e) => setRegInviteCode(e.target.value)}
+                            placeholder="Enter department invite code"
+                            className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-600"
+                          />
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className={`w-full py-2.5 px-4 text-sm font-medium text-white rounded-lg transition-all cursor-pointer disabled:opacity-60 ${
+                          regRole === 'INSTRUCTOR'
+                            ? 'bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700'
+                            : 'bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700'
+                        }`}
+                      >
+                        {loading
+                          ? 'Creating Account...'
+                          : regRole === 'INSTRUCTOR'
+                            ? 'Create Instructor Account'
+                            : 'Create Student Account'}
+                      </button>
+                    </form>
+                  )}
+
+                  {activeTab === 'instructor' && (
+                    <div className="space-y-4">
+                      <p className="text-sm text-slate-600">
+                        Manage Batch 61[E] student rosters, inspect submissions, run AST plagiarism
+                        scans, route double-blind peer reviews, and export composite grades.
+                      </p>
+
+                      {demoProfiles
+                        .filter((p) => p.role === 'INSTRUCTOR')
+                        .map((inst) => (
+                          <button
+                            key={inst.id}
+                            type="button"
+                            disabled={loading}
+                            onClick={() => handleDemoEnter(inst.id)}
+                            className="w-full px-4 py-3 bg-violet-50/70 hover:bg-violet-100/80 border border-violet-300 rounded-xl transition-all flex items-center justify-between gap-3 text-left cursor-pointer disabled:opacity-60"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-lg bg-violet-600 text-white flex items-center justify-center shrink-0">
+                                <UserCheck className="w-4 h-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold text-slate-900 truncate">
+                                  {inst.name}
+                                </div>
+                                <div className="text-xs text-violet-800 mt-0.5 truncate">
+                                  Instructor Console ·{' '}
+                                  <span className="font-mono">{inst.studentId}</span>
+                                </div>
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-violet-800 whitespace-nowrap shrink-0">
+                              Open Console <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
