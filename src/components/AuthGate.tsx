@@ -878,3 +878,81 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                     <tr>
                       <td className="py-3 px-4 font-mono font-bold text-violet-700 whitespace-nowrap">
                         PO-3
+                      </td>
+                      <td className="py-3 px-4">Design &amp; Modularity of Solutions</td>
+                      <td className="py-3 px-4">
+                        Decoupled AST evaluation &amp; peer architecture scoring
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-3 px-4 font-mono font-bold text-teal-700 whitespace-nowrap">
+                        PO-10
+                      </td>
+                      <td className="py-3 px-4">Engineering Code Communication</td>
+                      <td className="py-3 px-4">
+                        Double-blind peer review rubric with mandatory written feedback
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Lab Team Attribution */}
+        <section id="lab-team" className="border-t border-slate-200 bg-white py-12">
+          <div className="max-w-[1280px] mx-auto px-6">
+            <h2 className="font-display text-xl font-bold text-slate-900 mb-5">
+              Batch 61[E] Engineering Team
+            </h2>
+            <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-gradient-to-r from-slate-50 to-sky-50/50 text-slate-700">
+                    <th className="py-2.5 px-4 font-semibold">Team Member</th>
+                    <th className="py-2.5 px-4 font-semibold">Student ID</th>
+                    <th className="py-2.5 px-4 font-semibold">Module Ownership</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-slate-700">
+                  {TEAM_MEMBERS.map((m) => (
+                    <tr key={m.id} className="hover:bg-slate-50/80">
+                      <td className="py-2.5 px-4 font-medium text-slate-900">{m.name}</td>
+                      <td className="py-2.5 px-4 font-mono tabular-nums text-indigo-700 font-medium">
+                        {m.id}
+                      </td>
+                      <td className="py-2.5 px-4">{m.focus}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-slate-200 bg-slate-900 text-slate-300 py-6">
+        <div className="max-w-[1280px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+          <span className="font-semibold text-white">
+            SkillForge · Software Engineering Lab (Batch 61[E])
+          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="text-slate-400">
+              Automated Code Evaluation, AST Plagiarism Detection &amp; Double-Blind Peer Review
+            </span>
+            <button
+              type="button"
+              disabled={downloadingZip}
+              onClick={handleDownloadZip}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {downloadingZip ? 'Preparing ZIP...' : 'Download GitHub ZIP'}
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
