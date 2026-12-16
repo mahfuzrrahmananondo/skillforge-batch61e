@@ -588,3 +588,200 @@ async function startServer() {
           universityId: user?.studentId ?? '-',
           anonymizedAlias: sub.anonymizedAlias,
           language: sub.language,
+          sourceCode: sub.sourceCode,
+          normalizedAstTokens: sub.normalizedAstTokens,
+          functionalScore: sub.functionalScore,
+        };
+      });
+
+      const pairs = db.similarityPairs
+        .filter((p) => p.assignmentId === assignmentId)
+        .sort((a, b) => b.similarityPercent - a.similarityPercent);
+
+      res.json({
+        threshold: assignment.plagiarismThreshold,
+        submissions: latestSubs,
+        pairs,
+      });
+    }
+  );
+
+  // ---------------------------------------------------------------------------
+  // Double-Blind Peer Review Routing & Rubric Submission Routes
+  // ---------------------------------------------------------------------------
+  app.post(
+    '/api/assignments/:id/route-reviews',
+    requireAuth,
+    requireRole('INSTRUCTOR', 'ADMIN'),
+    (req, res) => {
+      const db = store.getSnapshot();
+      const assignmentId = String(req.params.id);
+      const assignment = db.assignments.find((a) => a.id === assignmentId);
+      if (!assignment) {
+        res.status(404).json({ error: 'Assignment not found.' });
+        return;
+      }
+
+      const latestSubs = getLatestSubmissionsForAssignment(assignmentId);
+      if (latestSubs.length < 2) {
+        res.status(400).json({
+          error: 'At least 2 student submissions are required to run double-blind routing.',
+        });
+        return;
+      }
+
+      // Preserve already-completed reviews if re-routing? Cleanly reset pending reviews and regenerate full derangement if none completed, or replace assignment routes cleanly
+      db.peerReviews = db.peerReviews.filter((pr) => pr.assignmentId !== assignmentId);
+      const generated = generateDoubleBlindPeerRoutes(assignmentId, latestSubs);
+      db.peerReviews.push(...generated);
+      store.persist();
+
+      res.json({
+        routedCount: generated.length,
+        participatingAuthors: latestSubs.length,
+        peersPerSubmission: latestSubs.length >= 3 ? 2 : 1,
+      });
+    }
+  );
+
+  app.get(
+    '/api/assignments/:id/reviews/overview',
+    requireAuth,
+    requireRole('INSTRUCTOR', 'ADMIN'),
+    (req, res) => {
+      const db = store.getSnapshot();
+      const assignmentId = String(req.params.id);
+      const reviews = db.peerReviews
+        .filter((pr) => pr.assignmentId === assignmentId)
+        .map((pr) => {
+          const reviewer = db.users.find((u) => u.id === pr.reviewerId);
+          const author = db.users.find((u) => u.id === pr.authorId);
+          return {
+            ...pr,
+            reviewerName: reviewer?.name ?? 'Unknown',
+            reviewerUniversityId: reviewer?.studentId ?? '-',
+            authorName: author?.name ?? 'Unknown',
+            authorUniversityId: author?.studentId ?? '-',
+          };
+        });
+      res.json({ reviews });
+    }
+  );
+
+  app.get('/api/reviews/assigned', requireAuth, (req: AuthenticatedRequest, res) => {
+    const db = store.getSnapshot();
+    const myId = req.authUser!.sub;
+
+    const assigned = db.peerReviews
+      .filter((pr) => pr.reviewerId === myId)
+      .map((pr) => {
+        const sub = db.submissions.find((s) => s.id === pr.submissionId);
+        const assignment = db.assignments.find((a) => a.id === pr.assignmentId);
+        // CRITICAL DOUBLE-BLIND ISOLATION: never return authorId, studentName, or studentId!
+        return {
+          id: pr.id,
+          assignmentId: pr.assignmentId,
+          assignmentCode: assignment?.code ?? '',
+          assignmentTitle: assignment?.title ?? '',
+          submissionId: pr.submissionId,
+          targetAlias: pr.targetAlias,
+          status: pr.status,
+          rubric: pr.rubric,
+          averageScore: pr.averageScore,
+          feedback: pr.feedback,
+          assignedAt: pr.assignedAt,
+          completedAt: pr.completedAt,
+          language: sub?.language ?? 'python',
+          sourceCode: sub?.sourceCode ?? '',
+          functionalScore: sub?.functionalScore ?? 0,
+          passedCount: sub?.passedCount ?? 0,
+          totalCount: sub?.totalCount ?? 0,
+          avgRuntimeMs: sub?.avgRuntimeMs ?? 0,
+        };
+      });
+
+    res.json({ reviews: assigned });
+  });
+
+  app.post('/api/reviews/:reviewId/submit', requireAuth, (req: AuthenticatedRequest, res) => {
+    const { po2ProblemAnalysis, po3DesignStructure, po10Communication, feedback } = req.body as {
+      po2ProblemAnalysis?: number;
+      po3DesignStructure?: number;
+      po10Communication?: number;
+      feedback?: string;
+    };
+
+    const db = store.getSnapshot();
+    const review = db.peerReviews.find((pr) => pr.id === req.params.reviewId);
+    if (!review) {
+      res.status(404).json({ error: 'Peer review task not found.' });
+      return;
+    }
+    if (review.reviewerId !== req.authUser!.sub) {
+      res.status(403).json({ error: 'You are not assigned to this peer review.' });
+      return;
+    }
+
+    const s1 = Number(po2ProblemAnalysis);
+    const s2 = Number(po3DesignStructure);
+    const s3 = Number(po10Communication);
+    if (
+      [s1, s2, s3].some((v) => Number.isNaN(v) || v < 0 || v > 100) ||
+      !feedback ||
+      feedback.trim().length < 20
+    ) {
+      res.status(400).json({
+        error: 'All three OBE rubric scores (0–100) and constructive feedback (min 20 characters) are required.',
+      });
+      return;
+    }
+
+    const avg = Math.round(((s1 + s2 + s3) / 3) * 10) / 10;
+    review.rubric = {
+      po2ProblemAnalysis: s1,
+      po3DesignStructure: s2,
+      po10Communication: s3,
+    };
+    review.averageScore = avg;
+    review.feedback = feedback.trim();
+    review.status = 'COMPLETED';
+    review.completedAt = new Date().toISOString();
+    store.persist();
+
+    res.json({
+      review: {
+        id: review.id,
+        status: review.status,
+        rubric: review.rubric,
+        averageScore: review.averageScore,
+        feedback: review.feedback,
+        completedAt: review.completedAt,
+      },
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Composite Gradebook & Feedback Routes
+  // ---------------------------------------------------------------------------
+  app.get('/api/assignments/:id/gradebook', requireAuth, (req: AuthenticatedRequest, res) => {
+    const db = store.getSnapshot();
+    const assignmentId = String(req.params.id);
+    const assignment = db.assignments.find((a) => a.id === assignmentId);
+    if (!assignment) {
+      res.status(404).json({ error: 'Assignment not found.' });
+      return;
+    }
+
+    const allEntries = store.computeGradebookForAssignment(assignmentId);
+    const role = req.authUser!.role;
+
+    if (role === 'INSTRUCTOR' || role === 'ADMIN') {
+      res.json({
+        assignment: {
+          id: assignment.id,
+          code: assignment.code,
+          title: assignment.title,
+          weights: assignment.weights,
+          plagiarismThreshold: assignment.plagiarismThreshold,
+        },
+        entries: allEntries,
