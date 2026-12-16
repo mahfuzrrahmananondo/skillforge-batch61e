@@ -478,3 +478,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                           </label>
                           <input
                             id="reg-name"
+                            type="text"
+                            required
+                            value={regName}
+                            onChange={(e) => setRegName(e.target.value)}
+                            placeholder={
+                              regRole === 'INSTRUCTOR' ? 'Dr. Nadia Rahman' : 'Ayesha Siddika'
+                            }
+                            className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="reg-sid"
+                            className="block text-xs font-medium text-slate-700 mb-1"
+                          >
+                            {regRole === 'INSTRUCTOR' ? 'Faculty / Staff ID' : 'Student ID'}
+                          </label>
+                          <input
+                            id="reg-sid"
+                            type="text"
+                            required
+                            value={regStudentId}
+                            onChange={(e) => setRegStudentId(e.target.value)}
+                            placeholder={regRole === 'INSTRUCTOR' ? 'FAC-CSE-09' : '2241081210'}
+                            className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label
+                            htmlFor="reg-email"
+                            className="block text-xs font-medium text-slate-700 mb-1"
+                          >
+                            University Email
+                          </label>
+                          <input
+                            id="reg-email"
+                            type="email"
+                            required
+                            value={regEmail}
+                            onChange={(e) => setRegEmail(e.target.value)}
+                            placeholder={
+                              regRole === 'INSTRUCTOR'
+                                ? 'nadia.rahman@cse.edu'
+                                : 'ayesha@batch61e.edu'
+                            }
+                            className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="reg-batch"
+                            className="block text-xs font-medium text-slate-700 mb-1"
+                          >
+                            Batch / Section
+                          </label>
+                          <input
+                            id="reg-batch"
+                            type="text"
+                            value={regBatch}
+                            onChange={(e) => setRegBatch(e.target.value)}
+                            placeholder="Batch 61[E]"
+                            className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="reg-password"
+                          className="block text-xs font-medium text-slate-700 mb-1"
+                        >
+                          Password (min 6 characters)
+                        </label>
+                        <input
+                          id="reg-password"
+                          type="password"
+                          required
