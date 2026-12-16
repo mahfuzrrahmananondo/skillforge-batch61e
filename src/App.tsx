@@ -313,3 +313,106 @@ export default function App() {
               aria-label="Open navigation"
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 text-sm min-w-0 truncate">
+              <span className="font-medium text-indigo-700">{user.batch}</span>
+              <span className="text-slate-300" aria-hidden="true">
+                /
+              </span>
+              <span className="font-display font-bold text-slate-900 truncate">
+                {currentNav.label}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 shrink-0">
+            <span className="hidden sm:inline text-xs font-medium text-slate-600">
+              {user.name} ·{' '}
+              <span className="text-indigo-700">
+                {user.role.charAt(0) + user.role.slice(1).toLowerCase()}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="lg:hidden px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg whitespace-nowrap shrink-0"
+            >
+              Sign Out
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-6 max-w-[1360px] w-full mx-auto">
+          {loadingWorkspace ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-sm text-slate-500">
+              Loading SkillForge workspace...
+            </div>
+          ) : (
+            <>
+              {activeView === 'code-lab' && (
+                <StudentSubmissionLab
+                  token={token}
+                  assignments={assignments}
+                  mySubmissions={mySubmissions}
+                  onSubmissionCreated={(sub) =>
+                    setMySubmissions((prev) => [sub, ...prev])
+                  }
+                />
+              )}
+
+              {activeView === 'peer-reviews' && (
+                <StudentPeerReviewPanel
+                  token={token}
+                  reviews={assignedReviews}
+                  onReviewSubmitted={(updated) =>
+                    setAssignedReviews((prev) =>
+                      prev.map((r) => (r.id === updated.id ? updated : r))
+                    )
+                  }
+                />
+              )}
+
+              {activeView === 'my-gradebook' && (
+                <StudentGradebookPanel token={token} assignments={assignments} />
+              )}
+
+              {activeView === 'instructor-overview' && (
+                <InstructorOverviewPanel
+                  token={token}
+                  onNavigateTab={(tab) => setActiveView(tab)}
+                />
+              )}
+
+              {activeView === 'ast-matrix' && (
+                <InstructorAstMatrixPanel token={token} assignments={assignments} />
+              )}
+
+              {activeView === 'gradebook-routing' && (
+                <InstructorRoutingGradebookPanel token={token} assignments={assignments} />
+              )}
+
+              {activeView === 'assignments' && (
+                <InstructorAssignmentsPanel
+                  token={token}
+                  assignments={assignments}
+                  onAssignmentCreated={(created) =>
+                    setAssignments((prev) => [...prev, created])
+                  }
+                />
+              )}
+
+              {activeView === 'admin-users' && (
+                <AdminConsolePanel
+                  token={token}
+                  onDataReset={() => loadWorkspaceData(token, user.role)}
+                />
+              )}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
