@@ -401,3 +401,136 @@ export function StudentSubmissionLab({
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
+                {submitting ? 'Evaluating...' : 'Submit & Grade'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Execution Verdict & AST Token Column */}
+        <div className="lg:col-span-5 space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="px-4 py-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl"
+            >
+              {error}
+            </div>
+          )}
+
+          {statusNotice && (
+            <div className="px-4 py-3 text-sm text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-xl">
+              {statusNotice}
+            </div>
+          )}
+
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-slate-50 to-sky-50/50 flex items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-semibold text-slate-900">
+                {activeResults
+                  ? activeResults.isOfficial
+                    ? 'Official Suite Verdict'
+                    : 'Public Test Dry Run'
+                  : 'Execution Output'}
+              </h3>
+              {activeResults && (
+                <span className="text-xs font-mono font-semibold text-indigo-700 tabular-nums">
+                  {activeResults.passedCount}/{activeResults.totalCount} Passed ·{' '}
+                  {activeResults.functionalScore}%
+                </span>
+              )}
+            </div>
+
+            {!activeResults ? (
+              <div className="p-8 text-center text-sm text-slate-500">
+                Run public tests or submit your code to view per-case execution verdicts, timing, and
+                normalized AST tokens.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200">
+                <div className="grid grid-cols-3 divide-x divide-slate-200 text-center">
+                  <div className="py-3 bg-sky-50/60">
+                    <div className="text-[11px] font-medium text-sky-700">Functional Score</div>
+                    <div className="font-display text-lg font-bold text-sky-900 tabular-nums">
+                      {activeResults.functionalScore}%
+                    </div>
+                  </div>
+                  <div className="py-3 bg-teal-50/60">
+                    <div className="text-[11px] font-medium text-teal-700">Avg Runtime</div>
+                    <div className="font-mono text-lg font-bold text-teal-900 tabular-nums">
+                      {activeResults.avgRuntimeMs} ms
+                    </div>
+                  </div>
+                  <div className="py-3 bg-violet-50/60">
+                    <div className="text-[11px] font-medium text-violet-700">AST Tokens</div>
+                    <div className="font-mono text-lg font-bold text-violet-900 tabular-nums">
+                      {activeResults.astTokens.length}
+                    </div>
+                  </div>
+                </div>
+
+                {activeResults.results.map((r) => (
+                  <div key={r.testCaseId} className="p-3.5 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-slate-800">
+                        {r.label}
+                        {r.isHidden ? ' (Hidden)' : ''}
+                      </span>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="font-mono text-slate-500 tabular-nums">
+                          {r.durationMs} ms
+                        </span>
+                        <VerdictLabel verdict={r.verdict} />
+                      </div>
+                    </div>
+
+                    {!r.isHidden && r.verdict === 'FAIL' && (
+                      <div className="grid grid-cols-2 gap-2 font-mono bg-rose-50/60 border border-rose-200 rounded-lg p-2">
+                        <div>
+                          <div className="text-[11px] text-slate-500">Expected</div>
+                          <div className="text-slate-800 whitespace-pre-wrap">
+                            {r.expectedOutput}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[11px] text-slate-500">Actual</div>
+                          <div className="text-rose-700 whitespace-pre-wrap">
+                            {r.actualOutput || '(empty)'}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {r.errorMessage && (
+                      <pre className="font-mono text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2 overflow-x-auto whitespace-pre-wrap">
+                        {r.errorMessage}
+                      </pre>
+                    )}
+                  </div>
+                ))}
+
+                {/* Normalized AST Token Stream Preview */}
+                <div className="p-3.5 bg-violet-50/40">
+                  <button
+                    type="button"
+                    onClick={() => setShowAstTokens((v) => !v)}
+                    className="text-xs font-semibold text-violet-700 hover:underline cursor-pointer"
+                  >
+                    {showAstTokens
+                      ? 'Hide Normalized AST Tokens'
+                      : 'Inspect Normalized AST Tokens'}
+                  </button>
+                  {showAstTokens && (
+                    <div className="mt-2 font-mono text-[11px] text-violet-950 bg-white border border-violet-200 rounded-lg p-2.5 max-h-40 overflow-y-auto leading-relaxed">
+                      {activeResults.astTokens.join(' · ')}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
