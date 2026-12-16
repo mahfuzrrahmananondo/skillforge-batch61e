@@ -113,3 +113,118 @@ function createSeededDatabase(): SkillForgeDatabase {
       studentId: 'ADM-CSE-01',
       email: 'admin@cse.edu',
       role: 'ADMIN',
+      batch: 'Batch 61[E]',
+      active: true,
+      passwordHash: '',
+      createdAt: now,
+    },
+  ];
+
+  const assignments: Assignment[] = [
+    {
+      id: 'asg_two_sum',
+      code: 'CSE-312-L01',
+      title: 'Two Sum & Hash Index Lookup',
+      description:
+        'Given an integer n, a target integer T, and n space-separated integers on the next line, output the 0-based indices i j (i < j) of the two numbers that sum to T, or -1 if no pair exists.',
+      batch: 'Batch 61[E]',
+      dueDate: '2026-12-10',
+      allowedLanguages: ['python', 'javascript', 'c', 'cpp', 'java'],
+      weights: { w1Test: 0.5, w2Originality: 0.25, w3PeerReview: 0.25 },
+      plagiarismThreshold: 70,
+      createdBy: 'usr_instructor',
+      createdAt: now,
+      starterCode: {
+        python: `import sys\n\ndef solve():\n    data = sys.stdin.read().strip().split()\n    if not data:\n        return\n    n = int(data[0])\n    target = int(data[1])\n    nums = [int(x) for x in data[2:2+n]]\n    seen = {}\n    for idx, val in enumerate(nums):\n        need = target - val\n        if need in seen:\n            print(seen[need], idx)\n            return\n        seen[val] = idx\n    print(-1)\n\nsolve()\n`,
+        javascript: `const fs = require('fs');\nconst tokens = fs.readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\nconst n = tokens[0];\nconst target = tokens[1];\nconst nums = tokens.slice(2, 2 + n);\nconst map = new Map();\nlet found = false;\nfor (let i = 0; i < nums.length; i++) {\n  const comp = target - nums[i];\n  if (map.has(comp)) {\n    console.log(map.get(comp) + ' ' + i);\n    found = true;\n    break;\n  }\n  map.set(nums[i], i);\n}\nif (!found) console.log(-1);\n`,
+        c: `#include <stdio.h>\n\nint main() {\n    int n, target;\n    if (scanf("%d %d", &n, &target) != 2) return 0;\n    int nums[1000];\n    for (int i = 0; i < n; i++) scanf("%d", &nums[i]);\n    for (int i = 0; i < n; i++) {\n        for (int j = i + 1; j < n; j++) {\n            if (nums[i] + nums[j] == target) {\n                printf("%d %d\\n", i, j);\n                return 0;\n            }\n        }\n    }\n    printf("-1\\n");\n    return 0;\n}\n`,
+        cpp: `#include <iostream>\n#include <unordered_map>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, target;\n    if (!(cin >> n >> target)) return 0;\n    vector<int> nums(n);\n    for (int i = 0; i < n; i++) cin >> nums[i];\n    unordered_map<int, int> seen;\n    for (int i = 0; i < n; i++) {\n        int need = target - nums[i];\n        if (seen.count(need)) {\n            cout << seen[need] << " " << i << "\\n";\n            return 0;\n        }\n        seen[nums[i]] = i;\n    }\n    cout << -1 << "\\n";\n    return 0;\n}\n`,
+        java: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        int target = sc.nextInt();\n        int[] nums = new int[n];\n        for (int i = 0; i < n; i++) nums[i] = sc.nextInt();\n        Map<Integer, Integer> map = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            int need = target - nums[i];\n            if (map.containsKey(need)) {\n                System.out.println(map.get(need) + " " + i);\n                return;\n            }\n            map.put(nums[i], i);\n        }\n        System.out.println(-1);\n    }\n}\n`,
+      },
+      testCases: [
+        { id: 'tc_ts_1', label: 'Public Sample 1 (Standard Pair)', input: '4 9\n2 7 11 15\n', expectedOutput: '0 1', isHidden: false },
+        { id: 'tc_ts_2', label: 'Public Sample 2 (Middle Pair)', input: '3 6\n3 2 4\n', expectedOutput: '1 2', isHidden: false },
+        { id: 'tc_ts_3', label: 'Public Sample 3 (No Solution)', input: '3 10\n1 2 3\n', expectedOutput: '-1', isHidden: false },
+        { id: 'tc_ts_4', label: 'Hidden Duplicate Values', input: '2 6\n3 3\n', expectedOutput: '0 1', isHidden: true },
+        { id: 'tc_ts_5', label: 'Hidden Negative Values', input: '5 -2\n4 -5 1 3 9\n', expectedOutput: '1 3', isHidden: true },
+      ],
+    },
+    {
+      id: 'asg_parens',
+      code: 'CSE-312-L02',
+      title: 'Balanced Parentheses Stack Validator',
+      description:
+        'Read a single string of bracket characters (), [], {}. Output VALID if all brackets are properly nested and balanced, or INVALID otherwise.',
+      batch: 'Batch 61[E]',
+      dueDate: '2026-12-14',
+      allowedLanguages: ['python', 'javascript', 'c', 'cpp', 'java'],
+      weights: { w1Test: 0.5, w2Originality: 0.25, w3PeerReview: 0.25 },
+      plagiarismThreshold: 70,
+      createdBy: 'usr_instructor',
+      createdAt: now,
+      starterCode: {
+        python: `import sys\n\ns = sys.stdin.read().strip()\nstack = []\npairs = {')': '(', ']': '[', '}': '{'}\nvalid = True\nfor ch in s:\n    if ch in '([{':\n        stack.append(ch)\n    elif ch in pairs:\n        if not stack or stack[-1] != pairs[ch]:\n            valid = False\n            break\n        stack.pop()\nprint('VALID' if valid and not stack else 'INVALID')\n`,
+        javascript: `const fs = require('fs');\nconst s = fs.readFileSync(0, 'utf8').trim();\nconst stack = [];\nconst pairs = { ')': '(', ']': '[', '}': '{' };\nlet ok = true;\nfor (const ch of s) {\n  if (ch === '(' || ch === '[' || ch === '{') stack.push(ch);\n  else if (pairs[ch]) {\n    if (stack.pop() !== pairs[ch]) { ok = false; break; }\n  }\n}\nconsole.log(ok && stack.length === 0 ? 'VALID' : 'INVALID');\n`,
+        c: `#include <stdio.h>\n#include <string.h>\n\nint main() {\n    char s[2048];\n    if (scanf("%2047s", s) != 1) return 0;\n    char st[2048];\n    int top = 0;\n    for (int i = 0; s[i]; i++) {\n        char c = s[i];\n        if (c == '(' || c == '[' || c == '{') st[top++] = c;\n        else {\n            if (top == 0) { printf("INVALID\\n"); return 0; }\n            char open = st[--top];\n            if ((c == ')' && open != '(') || (c == ']' && open != '[') || (c == '}' && open != '{')) {\n                printf("INVALID\\n");\n                return 0;\n            }\n        }\n    }\n    printf(top == 0 ? "VALID\\n" : "INVALID\\n");\n    return 0;\n}\n`,
+        cpp: `#include <iostream>\n#include <stack>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    if (!(cin >> s)) return 0;\n    stack<char> st;\n    for (char c : s) {\n        if (c == '(' || c == '[' || c == '{') st.push(c);\n        else {\n            if (st.empty()) { cout << "INVALID\\n"; return 0; }\n            char top = st.top(); st.pop();\n            if ((c == ')' && top != '(') || (c == ']' && top != '[') || (c == '}' && top != '{')) {\n                cout << "INVALID\\n";\n                return 0;\n            }\n        }\n    }\n    cout << (st.empty() ? "VALID" : "INVALID") << "\\n";\n    return 0;\n}\n`,
+        java: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String s = sc.next();\n        Deque<Character> st = new ArrayDeque<>();\n        for (char c : s.toCharArray()) {\n            if (c == '(' || c == '[' || c == '{') st.push(c);\n            else {\n                if (st.isEmpty()) { System.out.println("INVALID"); return; }\n                char top = st.pop();\n                if ((c == ')' && top != '(') || (c == ']' && top != '[') || (c == '}' && top != '{')) {\n                    System.out.println("INVALID"); return;\n                }\n            }\n        }\n        System.out.println(st.isEmpty() ? "VALID" : "INVALID");\n    }\n}\n`,
+      },
+      testCases: [
+        { id: 'tc_bp_1', label: 'Public Nested Valid', input: '({[]})', expectedOutput: 'VALID', isHidden: false },
+        { id: 'tc_bp_2', label: 'Public Mismatched Order', input: '([)]', expectedOutput: 'INVALID', isHidden: false },
+        { id: 'tc_bp_3', label: 'Hidden Unclosed Stack', input: '((({}[]))', expectedOutput: 'INVALID', isHidden: true },
+        { id: 'tc_bp_4', label: 'Hidden Multi-Group Valid', input: '()[]{}([])', expectedOutput: 'VALID', isHidden: true },
+      ],
+    },
+    {
+      id: 'asg_inversions',
+      code: 'CSE-312-L03',
+      title: 'Array Inversion Count (Divide & Conquer)',
+      description:
+        'Given integer n followed by n space-separated integers, compute and print the total number of inversions (pairs i < j with a[i] > a[j]).',
+      batch: 'Batch 61[E]',
+      dueDate: '2026-12-19',
+      allowedLanguages: ['python', 'javascript', 'c', 'cpp', 'java'],
+      weights: { w1Test: 0.5, w2Originality: 0.25, w3PeerReview: 0.25 },
+      plagiarismThreshold: 70,
+      createdBy: 'usr_instructor',
+      createdAt: now,
+      starterCode: {
+        python: `import sys\n\ndef merge_count(arr):\n    if len(arr) <= 1:\n        return arr, 0\n    mid = len(arr) // 2\n    left, c1 = merge_count(arr[:mid])\n    right, c2 = merge_count(arr[mid:])\n    merged = []\n    i = j = 0\n    inv = c1 + c2\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            merged.append(left[i])\n            i += 1\n        else:\n            merged.append(right[j])\n            inv += len(left) - i\n            j += 1\n    merged.extend(left[i:])\n    merged.extend(right[j:])\n    return merged, inv\n\ndata = list(map(int, sys.stdin.read().split()))\nif data:\n    _, total = merge_count(data[1:1+data[0]])\n    print(total)\n`,
+        javascript: `const fs = require('fs');\nconst vals = fs.readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\nconst arr = vals.slice(1, 1 + vals[0]);\nlet count = 0;\nfunction sortCount(a) {\n  if (a.length <= 1) return a;\n  const mid = Math.floor(a.length / 2);\n  const left = sortCount(a.slice(0, mid));\n  const right = sortCount(a.slice(mid));\n  const out = [];\n  let i = 0, j = 0;\n  while (i < left.length && j < right.length) {\n    if (left[i] <= right[j]) out.push(left[i++]);\n    else { out.push(right[j++]); count += left.length - i; }\n  }\n  return out.concat(left.slice(i), right.slice(j));\n}\nsortCount(arr);\nconsole.log(count);\n`,
+        c: `#include <stdio.h>\n\nint main() {\n    int n;\n    if (scanf("%d", &n) != 1) return 0;\n    int a[1000];\n    for (int i = 0; i < n; i++) scanf("%d", &a[i]);\n    long long inv = 0;\n    for (int i = 0; i < n; i++)\n        for (int j = i + 1; j < n; j++)\n            if (a[i] > a[j]) inv++;\n    printf("%lld\\n", inv);\n    return 0;\n}\n`,
+        cpp: `#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    long long inv = 0;\n    for (int i = 0; i < n; i++)\n        for (int j = i + 1; j < n; j++)\n            if (a[i] > a[j]) inv++;\n    cout << inv << "\\n";\n    return 0;\n}\n`,
+        java: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        long inv = 0;\n        for (int i = 0; i < n; i++) {\n            for (int j = i + 1; j < n; j++) {\n                if (a[i] > a[j]) inv++;\n            }\n        }\n        System.out.println(inv);\n    }\n}\n`,
+      },
+      testCases: [
+        { id: 'tc_inv_1', label: 'Public Sample 1', input: '5\n2 4 1 3 5\n', expectedOutput: '3', isHidden: false },
+        { id: 'tc_inv_2', label: 'Public Sorted Array', input: '4\n1 2 3 4\n', expectedOutput: '0', isHidden: false },
+        { id: 'tc_inv_3', label: 'Hidden Reverse Sorted', input: '5\n5 4 3 2 1\n', expectedOutput: '10', isHidden: true },
+      ],
+    },
+  ];
+
+  // Pre-seed 6 student submissions on Lab 01 (Two Sum) including a realistic renamed-variable AST plagiarism pair (>70%)
+  const mahfuzurCode = `import sys
+
+def find_pair():
+    raw = sys.stdin.read().strip().split()
+    if not raw:
+        return
+    count = int(raw[0])
+    goal = int(raw[1])
+    arr = [int(x) for x in raw[2:2+count]]
+    lookup = {}
+    for pos, num in enumerate(arr):
+        diff = goal - num
+        if diff in lookup:
+            print(lookup[diff], pos)
+            return
+        lookup[num] = pos
+    print(-1)
+
+find_pair()`;
+
+  // Renamed variables + added decoy comments from Mahfuzur's code -> structurally identical AST (>85% similarity!)
+  const nadiaRenamedCode = `# Student implementation for Two Sum
+import sys
