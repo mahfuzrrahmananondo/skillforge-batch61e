@@ -78,3 +78,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
       setError(err instanceof Error ? err.message : 'Unable to start session.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleLoginSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ token: string; user: UserProfile }>('/api/auth/login', {
+        method: 'POST',
+        body: { email: loginEmail, password: loginPassword },
+      });
+      onAuthenticated(res.token, res.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign in failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRegisterSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ token: string; user: UserProfile }>('/api/auth/register', {
+        method: 'POST',
+        body: {
+          name: regName,
+          studentId: regStudentId,
+          email: regEmail,
+          password: regPassword,
+          batch: regBatch,
+          role: regRole,
+          inviteCode: regRole === 'INSTRUCTOR' ? regInviteCode : undefined,
+        },
+      });
+      onAuthenticated(res.token, res.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleAdminSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ token: string; user: UserProfile }>('/api/auth/admin-login', {
+        method: 'POST',
+        body: { passcode: adminPasscode },
+      });
+      onAuthenticated(res.token, res.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Admin authentication failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleDownloadZip() {
+    setDownloadingZip(true);
+    try {
+      const res = await fetch('/api/project-archive');
+      if (!res.ok) throw new Error('Unable to download archive.');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'skillforge-github-ready.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch {
+      window.location.href = '/skillforge-github-ready.zip';
+    } finally {
+      setDownloadingZip(false);
