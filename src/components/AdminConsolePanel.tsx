@@ -309,3 +309,53 @@ export function AdminConsolePanel({ token, onDataReset }: AdminConsolePanelProps
                     <th className="py-2.5 px-4 font-semibold">Status</th>
                     <th className="py-2.5 px-4 font-semibold text-right">Action</th>
                   </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-xs">
+                  {visibleUsers.map((u) => {
+                    const roleTone =
+                      u.role === 'INSTRUCTOR'
+                        ? 'text-violet-700'
+                        : u.role === 'ADMIN'
+                          ? 'text-amber-700'
+                          : 'text-sky-700';
+                    return (
+                      <tr key={u.id} className="hover:bg-slate-50/80">
+                        <td className="py-2.5 px-4">
+                          <div className="font-medium text-slate-900">{u.name}</div>
+                          <div className="text-slate-500">{u.email}</div>
+                        </td>
+                        <td className="py-2.5 px-4 font-mono tabular-nums text-slate-700">
+                          {u.studentId}
+                        </td>
+                        <td className={`py-2.5 px-4 font-semibold ${roleTone}`}>{u.role}</td>
+                        <td className="py-2.5 px-4 text-slate-600">{u.batch}</td>
+                        <td className="py-2.5 px-4">
+                          {u.active ? (
+                            <span className="text-emerald-700 font-semibold">ACTIVE</span>
+                          ) : (
+                            <span className="text-slate-400 font-semibold">SUSPENDED</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-4 text-right">
+                          {u.role !== 'ADMIN' && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleActive(u)}
+                              className="text-indigo-700 hover:underline font-medium cursor-pointer"
+                            >
+                              {u.active ? 'Suspend' : 'Activate'}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
