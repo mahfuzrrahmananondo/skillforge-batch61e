@@ -201,3 +201,104 @@ export function InstructorOverviewPanel({
             <button
               type="button"
               onClick={() => onNavigateTab('gradebook-routing')}
+              className="px-3.5 py-2 text-xs font-medium text-teal-800 bg-teal-100 hover:bg-teal-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Gradebook &amp; Routing
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('assignments')}
+              className="px-3.5 py-2 text-xs font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Manage Assignments
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="px-4 py-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl"
+        >
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="px-4 py-3 text-sm text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-xl">
+          {notice}
+        </div>
+      )}
+
+      {/* Enroll Student Form + Student Roster Directory */}
+      <div className="grid lg:grid-cols-12 gap-6 items-start">
+        <form
+          onSubmit={handleEnrollStudent}
+          className="lg:col-span-4 bg-white border border-indigo-200/80 rounded-xl overflow-hidden"
+        >
+          <div className="h-1 bg-gradient-to-r from-sky-500 to-violet-600" />
+          <div className="p-5 space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
+              <UserPlus className="w-4 h-4 text-indigo-700" />
+              <h3 className="font-display text-sm font-bold text-slate-900">
+                Enroll Student to Batch
+              </h3>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Rafiqul Islam"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Student ID</label>
+                <input
+                  type="text"
+                  required
+                  value={studentId}
+                  onChange={(e) => setStudentId(e.target.value)}
+                  placeholder="2241081288"
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Batch</label>
+                <input
+                  type="text"
+                  value={batch}
+                  onChange={(e) => setBatch(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                University Email
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="rafiqul@batch61e.edu"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Initial Password (optional)
+              </label>
+              <input
+                type="password"
+                minLength={6}
+                value={password}
