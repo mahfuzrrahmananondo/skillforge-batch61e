@@ -638,3 +638,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                             <span className="inline-flex items-center gap-1 text-xs font-semibold text-violet-800 whitespace-nowrap shrink-0">
                               Open Console <ArrowRight className="w-3.5 h-3.5" />
                             </span>
+                          </button>
+                        ))}
+
+                      <form
+                        onSubmit={handleLoginSubmit}
+                        className="pt-3 border-t border-slate-200 space-y-3"
+                      >
+                        <div className="text-xs font-semibold text-slate-700">
+                          Or sign in with Instructor credentials
+                        </div>
+                        <input
+                          type="email"
+                          required
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
+                          placeholder="instructor@cse.edu"
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-600"
+                        />
+                        <input
+                          type="password"
+                          required
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          placeholder="Password"
+                          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-600"
+                        />
+                        <button
+                          type="submit"
+                          disabled={loading}
+                          className="w-full py-2 px-4 text-xs font-medium text-white bg-violet-700 hover:bg-violet-800 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          {loading ? 'Signing In...' : 'Sign In as Instructor'}
+                        </button>
+                      </form>
+
+                      <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-3">
+                        <span className="text-xs text-slate-600">New course instructor?</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRegRole('INSTRUCTOR');
+                            setActiveTab('register');
+                            setError(null);
+                          }}
+                          className="text-xs font-semibold text-violet-700 hover:text-violet-900 hover:underline underline-offset-2 whitespace-nowrap cursor-pointer"
+                        >
+                          Create Instructor account
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'admin' && (
+                    <form onSubmit={handleAdminSubmit} className="space-y-4">
+                      <p className="text-sm text-slate-600">
+                        {adminRequiresSetup
+                          ? 'First-run setup: choose an Admin passcode (at least 6 characters) to claim the Lab Systems Office console.'
+                          : 'Enter the server Admin passcode to access user and batch provisioning.'}
+                      </p>
+                      <div>
+                        <label
+                          htmlFor="admin-passcode"
+                          className="block text-sm font-medium text-slate-700 mb-1.5"
+                        >
+                          {adminRequiresSetup ? 'Create Admin Passcode' : 'Admin Passcode'}
+                        </label>
+                        <input
+                          id="admin-passcode"
+                          type="password"
+                          required
+                          minLength={6}
+                          value={adminPasscode}
+                          onChange={(e) => setAdminPasscode(e.target.value)}
+                          placeholder="Minimum 6 characters"
+                          className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-600"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={loading}
