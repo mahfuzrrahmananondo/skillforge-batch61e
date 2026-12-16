@@ -252,3 +252,17 @@ export function computeAstJaccardSimilarity(tokensA: string[], tokensB: string[]
   const unionSet = new Set([...shinglesA, ...shinglesB]);
   const similarityPercent = unionSet.size === 0
     ? 0
+    : Math.round((intersection.length / unionSet.size) * 1000) / 10;
+
+  // Deduplicate display patterns without the #occurrence suffix
+  const uniqueReadablePatterns = Array.from(
+    new Set(intersection.map((s) => s.replace(/ #\d+$/, '')))
+  ).slice(0, 8);
+
+  return {
+    similarityPercent,
+    intersectionCount: intersection.length,
+    unionCount: unionSet.size,
+    sharedPatterns: uniqueReadablePatterns,
+  };
+}
