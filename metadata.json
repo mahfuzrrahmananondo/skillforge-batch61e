@@ -1,0 +1,6 @@
+{
+  "name": "SkillForge",
+  "description": "Automated Code Evaluation, AST Structural Plagiarism Detection & Double-Blind Peer Review Platform for Software Engineering Labs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
