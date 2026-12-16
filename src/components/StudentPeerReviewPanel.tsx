@@ -129,3 +129,134 @@ export function StudentPeerReviewPanel({
             Double-Blind Peer Review Queue
           </h2>
           <p className="text-xs text-teal-700 mt-0.5">
+            Author identities are stripped via derangement routing · 2 peers assigned per submission
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start sm:self-auto">
+          {(
+            [
+              { id: 'all', label: `All (${reviews.length})` },
+              {
+                id: 'pending',
+                label: `Pending (${reviews.filter((r) => r.status === 'PENDING').length})`,
+              },
+              {
+                id: 'completed',
+                label: `Completed (${reviews.filter((r) => r.status === 'COMPLETED').length})`,
+              },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                filter === tab.id
+                  ? 'bg-teal-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Queue Selector Cards */}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {filtered.map((rev) => {
+          const isSelected = activeReview?.id === rev.id;
+          return (
+            <button
+              key={rev.id}
+              type="button"
+              onClick={() => setSelectedReviewId(rev.id)}
+              className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-gradient-to-br from-teal-50 to-sky-50 border-teal-400 shadow-sm'
+                  : 'bg-white border-slate-200 hover:border-teal-300 hover:bg-teal-50/30'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-sm font-bold text-teal-800">
+                  {rev.targetAlias}
+                </span>
+                {rev.status === 'COMPLETED' ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Scored {rev.averageScore}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                    <Clock className="w-3.5 h-3.5" />
+                    Pending
+                  </span>
+                )}
+              </div>
+              <div className="text-xs font-medium text-slate-700 mt-1 truncate">
+                {rev.assignmentCode} · {rev.assignmentTitle}
+              </div>
+              <div className="text-xs text-slate-500 mt-1 tabular-nums">
+                {rev.language.toUpperCase()} · Tests {rev.passedCount}/{rev.totalCount} (
+                {rev.functionalScore}%)
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Split Code Viewer + Rubric Form */}
+      {activeReview && (
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          {/* Anonymized Source Code */}
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-teal-50/70 to-slate-50 flex items-center justify-between gap-3">
+              <div>
+                <div className="font-mono text-sm font-bold text-teal-800">
+                  {activeReview.targetAlias}
+                </div>
+                <div className="text-xs text-slate-600">
+                  Author Redacted · {activeReview.language.toUpperCase()} · Runtime{' '}
+                  <span className="tabular-nums">{activeReview.avgRuntimeMs} ms</span>
+                </div>
+              </div>
+              <div className="text-xs font-mono font-semibold text-emerald-700 tabular-nums">
+                Runner: {activeReview.passedCount}/{activeReview.totalCount} Passed
+              </div>
+            </div>
+
+            <div className="flex bg-slate-950 text-slate-100 font-mono text-[13px] leading-6 overflow-x-auto max-h-[520px] overflow-y-auto">
+              <div
+                aria-hidden="true"
+                className="select-none py-4 px-3 text-right text-teal-400/70 bg-slate-900/90 border-r border-slate-800 tabular-nums min-w-[44px]"
+              >
+                {lines.map((_, idx) => (
+                  <div key={idx}>{idx + 1}</div>
+                ))}
+              </div>
+              <pre className="p-4 text-slate-100 whitespace-pre">{activeReview.sourceCode}</pre>
+            </div>
+          </div>
+
+          {/* OBE Rubric Evaluation Form */}
+          <form
+            onSubmit={handleSubmit}
+            className="lg:col-span-5 bg-white border border-teal-200/80 rounded-xl overflow-hidden"
+          >
+            <div className="h-1 bg-gradient-to-r from-teal-500 via-emerald-500 to-sky-500" />
+            <div className="p-5 space-y-5">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                <div>
+                  <h3 className="font-display text-base font-bold text-slate-900">
+                    OBE Peer Evaluation Rubric
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Aligned with PO-2, PO-3, and PO-10 criteria
+                  </p>
+                </div>
+                <div className="px-3 py-1.5 rounded-lg bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-200 text-right">
+                  <div className="text-[11px] font-medium text-teal-700">Average</div>
+                  <div className="font-display text-xl font-bold text-teal-900 tabular-nums">
+                    {computedAverage}
+                  </div>
