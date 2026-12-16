@@ -97,3 +97,26 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
+  const token = header.slice('Bearer '.length).trim();
+  const payload = verifyJwtToken(token);
+  if (!payload) {
+    res.status(401).json({ error: 'Invalid or expired session token.' });
+    return;
+  }
+  req.authUser = payload;
+  next();
+}
+
+export function requireRole(...allowedRoles: Role[]) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    if (!req.authUser) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (!allowedRoles.includes(req.authUser.role)) {
+      res.status(403).json({ error: `Requires ${allowedRoles.join(' or ')} permissions.` });
+      return;
+    }
+    next();
+  };
+}
