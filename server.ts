@@ -982,3 +982,198 @@ async function startServer() {
       });
     }
   );
+
+  app.patch(
+    '/api/instructor/students/:id',
+    requireAuth,
+    requireRole('INSTRUCTOR', 'ADMIN'),
+    (req, res) => {
+      const { active } = req.body as { active?: boolean };
+      const db = store.getSnapshot();
+      const target = db.users.find((u) => u.id === req.params.id);
+      if (!target) {
+        res.status(404).json({ error: 'Student not found.' });
+        return;
+      }
+      if (target.role !== 'STUDENT') {
+        res.status(403).json({ error: 'Instructors can only manage Student accounts.' });
+        return;
+      }
+      if (typeof active === 'boolean') {
+        target.active = active;
+      }
+      store.persist();
+      res.json({ student: sanitizeUser(target) });
+    }
+  );
+
+  // ---------------------------------------------------------------------------
+  // Admin User Provisioning & System Policy Routes
+  // ---------------------------------------------------------------------------
+  app.get('/api/admin/users', requireAuth, requireRole('ADMIN'), (_req, res) => {
+    const db = store.getSnapshot();
+    res.json({
+      users: db.users.map(sanitizeUser),
+      stats: {
+        totalUsers: db.users.length,
+        totalAssignments: db.assignments.length,
+        totalSubmissions: db.submissions.length,
+        flaggedPairs: db.similarityPairs.filter((p) => p.flagged).length,
+        completedReviews: db.peerReviews.filter((pr) => pr.status === 'COMPLETED').length,
+        totalReviews: db.peerReviews.length,
+      },
+    });
+  });
+
+  app.post('/api/admin/users', requireAuth, requireRole('ADMIN'), (req, res) => {
+    const { name, studentId, email, role, batch, password } = req.body as {
+      name?: string;
+      studentId?: string;
+      email?: string;
+      role?: Role;
+      batch?: string;
+      password?: string;
+    };
+
+    if (!name?.trim() || !studentId?.trim() || !email?.trim() || !['STUDENT', 'INSTRUCTOR', 'ADMIN'].includes(role ?? '')) {
+      res.status(400).json({ error: 'Name, ID, email, and valid role are required.' });
+      return;
+    }
+
+    const db = store.getSnapshot();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (db.users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+      res.status(409).json({ error: 'Email already provisioned.' });
+      return;
+    }
+
+    const newUser = {
+      id: `usr_${crypto.randomUUID().slice(0, 8)}`,
+      name: name.trim(),
+      studentId: studentId.trim(),
+      email: normalizedEmail,
+      role: role as Role,
+      batch: batch?.trim() || 'Batch 61[E]',
+      active: true,
+      passwordHash: password && password.length >= 6 ? hashPassword(password) : '',
+      createdAt: new Date().toISOString(),
+    };
+
+    db.users.push(newUser);
+    store.persist();
+    res.status(201).json({ user: sanitizeUser(newUser) });
+  });
+
+  app.patch('/api/admin/users/:id', requireAuth, requireRole('ADMIN'), (req, res) => {
+    const { active, role } = req.body as { active?: boolean; role?: Role };
+    const db = store.getSnapshot();
+    const user = db.users.find((u) => u.id === req.params.id);
+    if (!user) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+    if (typeof active === 'boolean') user.active = active;
+    if (role && ['STUDENT', 'INSTRUCTOR', 'ADMIN'].includes(role)) user.role = role;
+    store.persist();
+    res.json({ user: sanitizeUser(user) });
+  });
+
+  app.post('/api/admin/reset-demo', requireAuth, requireRole('ADMIN'), (_req, res) => {
+    store.resetDemo();
+    res.json({ ok: true });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Project Archive Download Route (Dynamic In-Memory ZIP)
+  // ---------------------------------------------------------------------------
+  const ARCHIVE_EXCLUDED_DIRS = new Set([
+    'node_modules',
+    'dist',
+    'build',
+    'data',
+    '.git',
+    '.aistudio',
+    'coverage',
+  ]);
+
+  async function buildProjectArchiveBuffer(): Promise<Buffer> {
+    const zip = new JSZip();
+    const rootDir = process.cwd();
+
+    const walk = (dir: string) => {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+
+        if (entry.isDirectory()) {
+          if (
+            ARCHIVE_EXCLUDED_DIRS.has(entry.name) ||
+            relPath.startsWith('public/assets/aistudio')
+          ) {
+            continue;
+          }
+          walk(fullPath);
+          continue;
+        }
+
+        if (entry.name.endsWith('.zip')) continue;
+        if (entry.name.startsWith('.env') && entry.name !== '.env.example') continue;
+
+        zip.file(relPath, fs.readFileSync(fullPath));
+      }
+    };
+
+    walk(rootDir);
+    return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  }
+
+  const sendArchive = async (_req: express.Request, res: express.Response) => {
+    try {
+      const zipBuffer = await buildProjectArchiveBuffer();
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', 'attachment; filename="skillforge-github-ready.zip"');
+      res.setHeader('Content-Length', String(zipBuffer.byteLength));
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(zipBuffer);
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Unable to build project archive.',
+      });
+    }
+  };
+
+  app.get('/skillforge-github-ready.zip', sendArchive);
+  app.get('/api/project-archive', sendArchive);
+
+  // ---------------------------------------------------------------------------
+  // Vite Dev Middleware / Production Static Assets
+  // ---------------------------------------------------------------------------
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      const indexHtml = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexHtml)) {
+        res.sendFile(indexHtml);
+      } else {
+        res.status(404).send('Build output not found.');
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`SkillForge server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start SkillForge server:', err);
+  process.exit(1);
+});
