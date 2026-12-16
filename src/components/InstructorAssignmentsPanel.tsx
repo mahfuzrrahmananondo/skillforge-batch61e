@@ -102,3 +102,108 @@ export function InstructorAssignmentsPanel({
     'from-indigo-500 to-violet-600',
     'from-teal-500 to-emerald-600',
   ];
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white border border-sky-200/80 rounded-xl overflow-hidden">
+        <div className="h-1 bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600" />
+        <div className="p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-base font-bold text-slate-900">
+              Lab Assignments &amp; Test Suite Configuration
+            </h2>
+            <p className="text-xs text-sky-700 mt-0.5">
+              Configure public/hidden test suites, AST flagging thresholds, and composite weights
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowCreator((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {showCreator ? 'Close Form' : 'New Assignment'}
+          </button>
+        </div>
+      </div>
+
+      {showCreator && (
+        <form
+          onSubmit={handleCreate}
+          className="bg-white border border-indigo-200 rounded-xl p-6 space-y-5"
+        >
+          <h3 className="font-display text-base font-bold text-slate-900">
+            Create Programming Assignment
+          </h3>
+
+          {error && (
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="grid md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Course Code</label>
+              <input
+                type="text"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Title</label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Binary Search Lower Bound"
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Due Date</label>
+              <input
+                type="date"
+                required
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Problem Specification
+            </label>
+            <textarea
+              required
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe stdin input format, constraints, and expected stdout output..."
+              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+            />
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            <div>
+              <div className="text-xs font-medium text-slate-700 mb-2">Allowed Languages</div>
+              <div className="flex flex-wrap gap-2">
+                {ALL_LANGUAGES.map((lang) => (
+                  <button
+                    key={lang.id}
+                    type="button"
+                    onClick={() => toggleLanguage(lang.id)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border cursor-pointer ${
+                      selectedLangs.includes(lang.id)
+                        ? 'bg-indigo-600 border-indigo-600 text-white'
+                        : 'bg-white border-slate-200 text-slate-600'
