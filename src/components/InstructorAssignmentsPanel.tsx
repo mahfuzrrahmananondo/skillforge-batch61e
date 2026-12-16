@@ -207,3 +207,108 @@ export function InstructorAssignmentsPanel({
                       selectedLangs.includes(lang.id)
                         ? 'bg-indigo-600 border-indigo-600 text-white'
                         : 'bg-white border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {lang.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">w₁ Test</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min="0"
+                  max="1"
+                  value={w1}
+                  onChange={(e) => setW1(Number(e.target.value))}
+                  className="w-full px-2.5 py-1.5 text-sm font-mono border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">w₂ Orig</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min="0"
+                  max="1"
+                  value={w2}
+                  onChange={(e) => setW2(Number(e.target.value))}
+                  className="w-full px-2.5 py-1.5 text-sm font-mono border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">w₃ Peer</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min="0"
+                  max="1"
+                  value={w3}
+                  onChange={(e) => setW3(Number(e.target.value))}
+                  className="w-full px-2.5 py-1.5 text-sm font-mono border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">AST Flag %</label>
+                <input
+                  type="number"
+                  min="10"
+                  max="100"
+                  value={threshold}
+                  onChange={(e) => setThreshold(Number(e.target.value))}
+                  className="w-full px-2.5 py-1.5 text-sm font-mono border border-slate-300 rounded-lg"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-semibold text-slate-800">Input / Output Test Suite</div>
+              <button
+                type="button"
+                onClick={addTestCase}
+                className="text-xs font-semibold text-indigo-700 hover:underline cursor-pointer"
+              >
+                + Add Test Case
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {testCases.map((tc, idx) => (
+                <div
+                  key={idx}
+                  className="p-3.5 bg-sky-50/40 border border-sky-200/80 rounded-lg grid md:grid-cols-12 gap-3 items-start"
+                >
+                  <div className="md:col-span-3">
+                    <input
+                      type="text"
+                      required
+                      value={tc.label}
+                      onChange={(e) =>
+                        setTestCases((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, label: e.target.value } : item
+                          )
+                        )
+                      }
+                      placeholder="Label"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    />
+                    <label className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={tc.isHidden}
+                        onChange={(e) =>
+                          setTestCases((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, isHidden: e.target.checked } : item
+                            )
+                          )
+                        }
+                      />
+                      Hidden Suite
