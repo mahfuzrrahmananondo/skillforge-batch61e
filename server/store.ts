@@ -458,3 +458,117 @@ class StoreManager {
           return parsed;
         }
       }
+    } catch {
+      // Fallback to clean seed if store file is missing or unreadable
+    }
+    const seeded = createSeededDatabase();
+    this.save(seeded);
+    return seeded;
+  }
+
+  private save(data: SkillForgeDatabase): void {
+    try {
+      if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      }
+      const tempFile = `${DB_FILE}.${crypto.randomUUID().slice(0, 8)}.tmp`;
+      fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf8');
+      fs.renameSync(tempFile, DB_FILE);
+    } catch {
+      // Non-fatal in read-only edge cases; in-memory state stays authoritative
+    }
+  }
+
+  getSnapshot(): SkillForgeDatabase {
+    return this.db;
+  }
+
+  persist(): void {
+    this.save(this.db);
+  }
+
+  resetDemo(): SkillForgeDatabase {
+    this.db = createSeededDatabase();
+    this.save(this.db);
+    return this.db;
+  }
+
+  setAdminClaimHash(passcode: string): void {
+    this.db.adminClaimedHash = hashPassword(passcode);
+    this.persist();
+  }
+
+  computeGradebookForAssignment(assignmentId: string): GradebookEntry[] {
+    const assignment = this.db.assignments.find((a) => a.id === assignmentId);
+    if (!assignment) return [];
+
+    const students = this.db.users.filter((u) => u.role === 'STUDENT' && u.active);
+    const { w1Test, w2Originality, w3PeerReview } = assignment.weights;
+
+    return students.map((student) => {
+      // Latest submission for this student on this assignment
+      const studentSubs = this.db.submissions
+        .filter((s) => s.assignmentId === assignmentId && s.studentId === student.id)
+        .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+      const latestSub = studentSubs[0] ?? null;
+
+      const functionalScore = latestSub ? latestSub.functionalScore : 0;
+
+      // Max pairwise similarity index involving this student on this assignment
+      const pairs = this.db.similarityPairs.filter(
+        (p) =>
+          p.assignmentId === assignmentId &&
+          (p.studentAId === student.id || p.studentBId === student.id)
+      );
+      const maxPlagiarismIndex =
+        pairs.length > 0 ? Math.max(...pairs.map((p) => p.similarityPercent)) : 0;
+      const isPlagiarismFlagged = maxPlagiarismIndex > assignment.plagiarismThreshold;
+
+      // Completed peer reviews received for this student's submission
+      const receivedReviews = this.db.peerReviews.filter(
+        (pr) =>
+          pr.assignmentId === assignmentId &&
+          pr.authorId === student.id &&
+          pr.status === 'COMPLETED' &&
+          pr.averageScore !== null
+      );
+      const peerReviewAverage =
+        receivedReviews.length > 0
+          ? Math.round(
+              (receivedReviews.reduce((acc, r) => acc + (r.averageScore ?? 0), 0) /
+                receivedReviews.length) *
+                10
+            ) / 10
+          : null;
+
+      // Formula: G = (w1 * Functional) + (w2 * (100 - PlagiarismIndex)) + (w3 * PeerReviewAvg)
+      const effectivePeerScore = peerReviewAverage ?? (latestSub ? functionalScore : 0);
+      const originalityScore = latestSub ? Math.max(0, 100 - maxPlagiarismIndex) : 0;
+      const compositeGrade = latestSub
+        ? Math.round(
+            (w1Test * functionalScore +
+              w2Originality * originalityScore +
+              w3PeerReview * effectivePeerScore) *
+              10
+          ) / 10
+        : 0;
+
+      return {
+        studentId: student.id,
+        studentName: student.name,
+        universityId: student.studentId,
+        submissionId: latestSub?.id ?? null,
+        language: latestSub?.language ?? null,
+        functionalScore,
+        maxPlagiarismIndex,
+        isPlagiarismFlagged,
+        peerReviewAverage,
+        completedReviewsReceived: receivedReviews.length,
+        compositeGrade,
+        submittedAt: latestSub?.submittedAt ?? null,
+      };
+    });
+  }
+}
+
+export const store = new StoreManager();
