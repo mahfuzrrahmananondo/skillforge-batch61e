@@ -411,3 +411,209 @@ async function runWandboxCase(
       code: sourceCode,
       compiler: 'gcc-13.2.0',
       'compiler-option-raw': '-O2\n-std=c++17',
+      stdin: stdinData,
+    };
+  } else if (language === 'java') {
+    const { className } = detectJavaTarget(sourceCode);
+    const sanitizedJava = sourceCode.replace(/^\s*package\s+[A-Za-z_][A-Za-z0-9_.]*\s*;/m, '');
+    const fileName = `${className}.java`;
+    payload = {
+      code: '',
+      codes: [{ file: fileName, code: sanitizedJava }],
+      compiler: 'openjdk-jdk-22+36',
+      'compiler-option-raw': fileName,
+      stdin: stdinData,
+    };
+  } else {
+    payload = {
+      code: sourceCode,
+      compiler: 'nodejs-20.17.0',
+      stdin: stdinData,
+    };
+  }
+
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    res = await fetch(WANDBOX_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(WANDBOX_TIMEOUT_MS),
+    });
+    if (res.status !== 429) break;
+    await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+  }
+
+  const durationMs = Math.round(performance.now() - start);
+  if (!res || !res.ok) {
+    throw new Error(`Remote compiler service returned HTTP ${res?.status ?? 'error'}.`);
+  }
+
+  const data = (await res.json()) as WandboxResponse;
+  const compilerError = (data.compiler_error ?? '').trim();
+  const statusStr = data.status ?? '0';
+  const statusNum = Number.parseInt(statusStr, 10);
+  const signal = (data.signal ?? '').trim();
+
+  if (compilerError && statusStr !== '0' && !data.program_output && !data.program_error) {
+    return {
+      durationMs,
+      compileError: compilerError,
+      timedOut: false,
+      stdout: '',
+    };
+  }
+
+  if (signal === 'SIGXCPU' || signal === 'SIGKILL' || statusNum === 137) {
+    return {
+      durationMs,
+      timedOut: true,
+      stdout: data.program_output ?? '',
+    };
+  }
+
+  if (signal) {
+    return {
+      durationMs,
+      timedOut: false,
+      runtimeError: (data.program_error ?? '').trim() || `Terminated by signal ${signal}`,
+      stdout: data.program_output ?? '',
+    };
+  }
+
+  if (statusStr !== '0') {
+    const mapped = Number.isNaN(statusNum) ? null : mapExitStatusSignal(statusNum);
+    return {
+      durationMs,
+      timedOut: false,
+      runtimeError:
+        (data.program_error ?? '').trim() ||
+        (mapped ? `Terminated by signal ${mapped}` : `Exited with status ${statusStr}`),
+      stdout: data.program_output ?? '',
+    };
+  }
+
+  return {
+    durationMs,
+    timedOut: false,
+    stdout: data.program_output ?? '',
+  };
+}
+
+export async function executeViaRemoteSandbox(
+  language: Language,
+  sourceCode: string,
+  testCases: TestCase[]
+): Promise<ExecutionSummary> {
+  try {
+    return await executeViaJudge0Batch(language, sourceCode, testCases);
+  } catch {
+    // Fallback to Wandbox sequential if Judge0 CE is unreachable
+  }
+
+  try {
+    const first = await runWandboxCase(language, sourceCode, testCases[0].input);
+    if (first.compileError) {
+      const results: ExecutionCaseResult[] = testCases.map((tc) => ({
+        testCaseId: tc.id,
+        label: tc.label,
+        isHidden: tc.isHidden,
+        verdict: 'COMPILE_ERROR',
+        durationMs: first.durationMs,
+        errorMessage: first.compileError,
+      }));
+      return {
+        results,
+        functionalScore: 0,
+        passedCount: 0,
+        totalCount: testCases.length,
+        avgRuntimeMs: first.durationMs,
+        executionStatus: 'ERROR',
+      };
+    }
+
+    const caseOutcomes: Array<{
+      tc: TestCase;
+      out: Awaited<ReturnType<typeof runWandboxCase>>;
+    }> = [{ tc: testCases[0], out: first }];
+
+    // Run sequentially with a short pause to avoid rate limiting
+    for (let i = 1; i < testCases.length; i++) {
+      await new Promise((r) => setTimeout(r, 300));
+      const out = await runWandboxCase(language, sourceCode, testCases[i].input);
+      caseOutcomes.push({ tc: testCases[i], out });
+    }
+
+    const results: ExecutionCaseResult[] = [];
+    let passedCount = 0;
+    let totalRuntime = 0;
+
+    for (const { tc, out } of caseOutcomes) {
+      totalRuntime += out.durationMs;
+      const actual = normalizeOutput(out.stdout);
+      const expected = normalizeOutput(tc.expectedOutput);
+
+      let verdict: ExecutionVerdict = 'FAIL';
+      let errorMessage: string | undefined;
+
+      if (out.timedOut) {
+        verdict = 'TLE';
+        errorMessage = 'Time limit exceeded in sandbox';
+      } else if (out.runtimeError) {
+        verdict = 'RUNTIME_ERROR';
+        errorMessage = out.runtimeError;
+      } else if (actual === expected) {
+        verdict = 'PASS';
+        passedCount++;
+      } else {
+        verdict = 'FAIL';
+      }
+
+      results.push({
+        testCaseId: tc.id,
+        label: tc.label,
+        isHidden: tc.isHidden,
+        verdict,
+        durationMs: out.durationMs,
+        inputPreview: tc.isHidden ? undefined : tc.input,
+        expectedOutput: tc.isHidden ? undefined : expected,
+        actualOutput: tc.isHidden ? undefined : actual,
+        errorMessage: tc.isHidden && verdict === 'FAIL' ? 'Hidden test case mismatch' : errorMessage,
+      });
+    }
+
+    const totalCount = testCases.length;
+    const functionalScore = Math.round((passedCount / totalCount) * 1000) / 10;
+    const avgRuntimeMs = Math.round(totalRuntime / totalCount);
+
+    let executionStatus: 'PASSED' | 'PARTIAL' | 'FAILED' | 'ERROR' = 'FAILED';
+    if (passedCount === totalCount) executionStatus = 'PASSED';
+    else if (passedCount > 0) executionStatus = 'PARTIAL';
+    else if (results.some((r) => r.verdict === 'RUNTIME_ERROR' || r.verdict === 'TLE')) {
+      executionStatus = 'ERROR';
+    }
+
+    return {
+      results,
+      functionalScore,
+      passedCount,
+      totalCount,
+      avgRuntimeMs,
+      executionStatus,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Compiler sandbox unavailable.';
+    const results: ExecutionCaseResult[] = testCases.map((tc) => ({
+      testCaseId: tc.id,
+      label: tc.label,
+      isHidden: tc.isHidden,
+      verdict: 'UNSUPPORTED',
+      durationMs: 0,
+      errorMessage: `${language.toUpperCase()} local compiler is absent and fallback sandbox failed: ${message}`,
+    }));
+    return {
+      results,
+      functionalScore: 0,
+      passedCount: 0,
+      totalCount: testCases.length,
+      avgRuntimeMs: 0,
