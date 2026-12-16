@@ -227,3 +227,116 @@ export function InstructorRoutingGradebookPanel({
                   </th>
                   <th className="py-2.5 px-4 font-semibold text-right text-teal-800">Peer Avg</th>
                   <th className="py-2.5 px-4 font-semibold text-right text-indigo-900">
+                    Composite G
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {filteredEntries.map((row) => (
+                  <tr key={row.studentId} className="hover:bg-indigo-50/30">
+                    <td className="py-2.5 px-4 font-medium text-slate-900">{row.studentName}</td>
+                    <td className="py-2.5 px-4 font-mono text-xs text-slate-600 tabular-nums">
+                      {row.universityId}
+                    </td>
+                    <td className="py-2.5 px-4 text-xs font-medium text-sky-700">
+                      {row.language ? row.language.toUpperCase() : 'Not Submitted'}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-900">
+                      {row.submissionId ? `${row.functionalScore.toFixed(1)}%` : '—'}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums">
+                      {!row.submissionId ? (
+                        <span className="text-slate-400">—</span>
+                      ) : row.isPlagiarismFlagged ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700">
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          {row.maxPlagiarismIndex.toFixed(1)}% FLAG
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          {row.maxPlagiarismIndex.toFixed(1)}%
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-teal-800">
+                      {row.peerReviewAverage !== null
+                        ? `${row.peerReviewAverage.toFixed(1)} (${row.completedReviewsReceived})`
+                        : 'Pending'}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-indigo-700">
+                      {row.submissionId ? row.compositeGrade.toFixed(1) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Double-Blind Peer Review Routing Audit */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-gradient-to-r from-teal-50/60 to-slate-50 flex items-center justify-between">
+          <div>
+            <h3 className="font-display text-sm font-semibold text-slate-900">
+              Double-Blind Routing Audit ({routes.length} Assignments)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Identities are shown strictly in this instructor audit view; students only see the
+              anonymized target alias.
+            </p>
+          </div>
+        </div>
+
+        {routes.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-500">
+            Click &ldquo;Run Peer Routing&rdquo; above to assign each validated submission to two
+            anonymous peer reviewers.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <th className="py-2.5 px-4 font-semibold">Assigned Reviewer</th>
+                  <th className="py-2.5 px-4 font-semibold">Anonymized Target</th>
+                  <th className="py-2.5 px-4 font-semibold">True Author (Instructor Only)</th>
+                  <th className="py-2.5 px-4 font-semibold">Status</th>
+                  <th className="py-2.5 px-4 font-semibold text-right">Rubric Avg</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {routes.map((r) => (
+                  <tr key={r.id} className="hover:bg-teal-50/20">
+                    <td className="py-2.5 px-4 font-medium text-slate-900">
+                      {r.reviewerName}{' '}
+                      <span className="font-mono text-slate-500">({r.reviewerUniversityId})</span>
+                    </td>
+                    <td className="py-2.5 px-4 font-mono font-semibold text-teal-700">
+                      {r.targetAlias}
+                    </td>
+                    <td className="py-2.5 px-4 text-slate-700">
+                      {r.authorName}{' '}
+                      <span className="font-mono text-slate-500">({r.authorUniversityId})</span>
+                    </td>
+                    <td className="py-2.5 px-4">
+                      {r.status === 'COMPLETED' ? (
+                        <span className="text-emerald-700 font-semibold">COMPLETED</span>
+                      ) : (
+                        <span className="text-amber-700 font-semibold">PENDING</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono font-semibold tabular-nums text-indigo-800">
+                      {r.averageScore !== null ? r.averageScore.toFixed(1) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
