@@ -158,3 +158,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
       window.location.href = '/skillforge-github-ready.zip';
     } finally {
       setDownloadingZip(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f4f7fb] text-slate-900 flex flex-col">
+      {/* Top Color Spectrum Hairline */}
+      <div className="h-1 w-full bg-gradient-to-r from-sky-500 via-indigo-600 to-teal-500" />
+
+      {/* Three-Zone Top Bar Contract */}
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+        <div className="max-w-[1280px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
+          <a
+            href="#top"
+            className="font-display text-lg font-extrabold tracking-tight bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-700 bg-clip-text text-transparent whitespace-nowrap shrink-0"
+          >
+            SkillForge
+          </a>
+
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+            <a
+              href="#pipeline"
+              className="hover:text-indigo-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Pipeline
+            </a>
+            <a
+              href="#formulation"
+              className="hover:text-indigo-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              AST Scoring
+            </a>
+            <a
+              href="#obe-mapping"
+              className="hover:text-indigo-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              OBE Rubrics
+            </a>
+            <a
+              href="#lab-team"
+              className="hover:text-indigo-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Lab Team
+            </a>
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('demo');
+              document.getElementById('workspace-access')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Open Workspace
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main id="top" className="flex-1">
+        {/* Hero Split Section with Colorful Ambient Backdrop */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-sky-50/90 via-indigo-50/50 to-teal-50/70 border-b border-slate-200/80">
+          <div className="max-w-[1280px] mx-auto px-6 py-12 lg:py-16 grid lg:grid-cols-12 gap-10 items-stretch">
+            <div className="lg:col-span-7 flex flex-col justify-between gap-8 py-2">
+              <div className="space-y-5">
+                <p className="text-sm font-semibold text-indigo-700">
+                  Software Engineering Lab · Batch 61[E]
+                </p>
+                <h1 className="font-display text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 leading-[1.12] [text-wrap:balance]">
+                  Automated Code Evaluation,{' '}
+                  <span className="bg-gradient-to-r from-blue-700 via-indigo-600 to-teal-600 bg-clip-text text-transparent">
+                    AST Integrity
+                  </span>
+                  , and Double-Blind Peer Review
+                </h1>
+                <p className="text-base lg:text-lg text-slate-600 leading-relaxed max-w-2xl">
+                  SkillForge replaces manual grading pipelines with an isolated multi-language test
+                  runner, structural Abstract Syntax Tree similarity indexing, and anonymized
+                  two-peer rubric routing connected directly to a weighted composite gradebook.
+                </p>
