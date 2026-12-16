@@ -260,3 +260,133 @@ export function StudentPeerReviewPanel({
                   <div className="font-display text-xl font-bold text-teal-900 tabular-nums">
                     {computedAverage}
                   </div>
+                </div>
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="px-3.5 py-2.5 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg"
+                >
+                  {error}
+                </div>
+              )}
+              {success && (
+                <div className="px-3.5 py-2.5 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg">
+                  {success}
+                </div>
+              )}
+
+              {/* PO-2 */}
+              <div className="p-3 bg-sky-50/50 border border-sky-200/70 rounded-xl space-y-1.5">
+                <div className="flex items-center justify-between text-sm">
+                  <label htmlFor="po2-range" className="font-semibold text-sky-900">
+                    PO-2 · Problem Analysis &amp; Edge Cases
+                  </label>
+                  <span className="font-mono font-bold text-sky-700 tabular-nums">
+                    {po2} / 100
+                  </span>
+                </div>
+                <input
+                  id="po2-range"
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={po2}
+                  onChange={(e) => setPo2(Number(e.target.value))}
+                  className="w-full accent-sky-600 cursor-pointer"
+                />
+                <p className="text-xs text-slate-600">
+                  Algorithmic correctness, time/space efficiency, and boundary input handling.
+                </p>
+              </div>
+
+              {/* PO-3 */}
+              <div className="p-3 bg-violet-50/50 border border-violet-200/70 rounded-xl space-y-1.5">
+                <div className="flex items-center justify-between text-sm">
+                  <label htmlFor="po3-range" className="font-semibold text-violet-900">
+                    PO-3 · Design &amp; Code Modularity
+                  </label>
+                  <span className="font-mono font-bold text-violet-700 tabular-nums">
+                    {po3} / 100
+                  </span>
+                </div>
+                <input
+                  id="po3-range"
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={po3}
+                  onChange={(e) => setPo3(Number(e.target.value))}
+                  className="w-full accent-violet-600 cursor-pointer"
+                />
+                <p className="text-xs text-slate-600">
+                  Clean control flow, separation of concerns, and avoidance of redundant logic.
+                </p>
+              </div>
+
+              {/* PO-10 */}
+              <div className="p-3 bg-teal-50/50 border border-teal-200/70 rounded-xl space-y-1.5">
+                <div className="flex items-center justify-between text-sm">
+                  <label htmlFor="po10-range" className="font-semibold text-teal-900">
+                    PO-10 · Readability &amp; Communication
+                  </label>
+                  <span className="font-mono font-bold text-teal-700 tabular-nums">
+                    {po10} / 100
+                  </span>
+                </div>
+                <input
+                  id="po10-range"
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={po10}
+                  onChange={(e) => setPo10(Number(e.target.value))}
+                  className="w-full accent-teal-600 cursor-pointer"
+                />
+                <p className="text-xs text-slate-600">
+                  Meaningful identifier naming, consistent formatting, and code clarity.
+                </p>
+              </div>
+
+              {/* Mandatory Written Feedback */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-sm">
+                  <label htmlFor="peer-feedback" className="font-medium text-slate-800">
+                    Constructive Code Review Feedback
+                  </label>
+                  <span className="text-xs text-slate-500 tabular-nums">
+                    {feedback.trim().length} / 20 min chars
+                  </span>
+                </div>
+                <textarea
+                  id="peer-feedback"
+                  required
+                  minLength={20}
+                  rows={4}
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                  placeholder="Evaluate complexity, edge case coverage, and maintainability..."
+                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting || feedback.trim().length < 20}
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-medium text-white bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 rounded-lg shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              >
+                <Send className="w-4 h-4" />
+                {submitting
+                  ? 'Saving Evaluation...'
+                  : activeReview.status === 'COMPLETED'
+                    ? 'Update Peer Review'
+                    : 'Submit Double-Blind Review'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
