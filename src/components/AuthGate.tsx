@@ -718,3 +718,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                       <button
                         type="submit"
                         disabled={loading}
+                        className="w-full py-2.5 px-4 text-sm font-medium text-white bg-gradient-to-r from-slate-800 to-indigo-900 hover:from-slate-900 hover:to-indigo-950 rounded-lg transition-all cursor-pointer disabled:opacity-60"
+                      >
+                        {loading
+                          ? 'Authenticating...'
+                          : adminRequiresSetup
+                            ? 'Claim & Open Admin Console'
+                            : 'Unlock Admin Console'}
+                      </button>
+                    </form>
+                  )}
+                </div>
+
+                <p className="text-xs text-slate-500 mt-6 pt-4 border-t border-slate-200">
+                  Authenticated sessions use server-signed Bearer tokens held strictly in memory.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* System Pipeline Section */}
+        <section id="pipeline" className="bg-white py-14">
+          <div className="max-w-[1280px] mx-auto px-6">
+            <div className="max-w-2xl mb-10">
+              <h2 className="font-display text-2xl font-bold text-slate-900">
+                01. Four-Stage Automated Lab Pipeline
+              </h2>
+              <p className="text-sm text-slate-600 mt-2">
+                Every student code submission moves deterministically through isolated compilation,
+                structural AST tokenization, anonymous peer routing, and weighted grade aggregation.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-4 gap-6">
+              <div className="bg-sky-50/60 border border-sky-200 rounded-xl overflow-hidden">
+                <div className="h-1 bg-sky-500" />
+                <div className="p-5 space-y-3">
+                  <div className="w-10 h-10 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+                    <Code2 className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-base font-semibold text-slate-900">
+                    Isolated Test Runner
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Executes Python, JavaScript, C, C++, and Java against public and hidden
+                    input/output suites with strict timeouts and stream truncation.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-violet-50/60 border border-violet-200 rounded-xl overflow-hidden">
+                <div className="h-1 bg-violet-500" />
+                <div className="p-5 space-y-3">
+                  <div className="w-10 h-10 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center">
+                    <GitCompare className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-base font-semibold text-slate-900">
+                    AST Similarity Index
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Strips comments, whitespace, and local variable identifiers into normalized
+                    syntax tokens to flag structural matches exceeding 70%.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-teal-50/60 border border-teal-200 rounded-xl overflow-hidden">
+                <div className="h-1 bg-teal-500" />
+                <div className="p-5 space-y-3">
+                  <div className="w-10 h-10 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-base font-semibold text-slate-900">
+                    Double-Blind Routing
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Derangement permutation strips author metadata and assigns each submission to
+                    two peers without self-review or reciprocal pairs.
+                  </p>
+                </div>
