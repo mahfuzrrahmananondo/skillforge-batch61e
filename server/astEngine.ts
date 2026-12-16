@@ -46,3 +46,18 @@ const KEYWORD_TOKEN_MAP: Record<string, string> = {
   void: 'TYPE_VOID',
   auto: 'TYPE_AUTO',
   import: 'MOD_IMPORT',
+  from: 'MOD_FROM',
+  include: 'MOD_INCLUDE',
+  true: 'LIT_BOOL',
+  false: 'LIT_BOOL',
+  null: 'LIT_NULL',
+  none: 'LIT_NULL',
+  in: 'OP_IN',
+  of: 'OP_OF',
+  and: 'OP_LOGIC',
+  or: 'OP_LOGIC',
+  not: 'OP_LOGIC',
+};
+
+function stripCommentsAndNormalize(code: string, language: Language): string {
+  let cleaned = code.replace(/\r\n/g, '\n');
