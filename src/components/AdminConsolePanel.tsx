@@ -257,3 +257,55 @@ export function AdminConsolePanel({ token, onDataReset }: AdminConsolePanelProps
                     className="flex-1 py-2 px-3 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
                   >
                     Confirm Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="py-2 px-3 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </form>
+
+        {/* Directory Table */}
+        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-slate-50 to-indigo-50/40 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-display text-sm font-semibold text-slate-900">
+              RBAC User Directory
+            </h3>
+            <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+              {(['ALL', 'STUDENT', 'INSTRUCTOR', 'ADMIN'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRoleFilter(r)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                    roleFilter === r
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600'
+                  }`}
+                >
+                  {r === 'ALL' ? 'All' : r.charAt(0) + r.slice(1).toLowerCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="p-8 text-center text-sm text-slate-500">Loading directory...</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
+                    <th className="py-2.5 px-4 font-semibold">Name</th>
+                    <th className="py-2.5 px-4 font-semibold">ID</th>
+                    <th className="py-2.5 px-4 font-semibold">Role</th>
+                    <th className="py-2.5 px-4 font-semibold">Batch</th>
+                    <th className="py-2.5 px-4 font-semibold">Status</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Action</th>
+                  </tr>
