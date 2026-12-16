@@ -798,3 +798,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                     two peers without self-review or reciprocal pairs.
                   </p>
                 </div>
+              </div>
+
+              <div className="bg-amber-50/60 border border-amber-200 rounded-xl overflow-hidden">
+                <div className="h-1 bg-amber-500" />
+                <div className="p-5 space-y-3">
+                  <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                    <Award className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-base font-semibold text-slate-900">
+                    Composite Gradebook
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Aggregates functional test scores, AST originality, and peer rubric averages
+                    into instructor-auditable CSV grade reports.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Mathematical Formulation & OBE Mapping */}
+        <section id="formulation" className="border-t border-slate-200 bg-[#f4f7fb] py-14">
+          <div className="max-w-[1280px] mx-auto px-6 grid lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-5 space-y-5">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-indigo-700" />
+                <h2 className="font-display text-2xl font-bold text-slate-900">
+                  02. Scoring &amp; Similarity Formulations
+                </h2>
+              </div>
+              <div className="p-5 bg-white border border-slate-200 rounded-xl space-y-4">
+                <div>
+                  <div className="text-xs font-semibold text-blue-700 mb-1.5">
+                    Composite Final Grade
+                  </div>
+                  <div className="font-mono text-sm text-blue-950 bg-blue-50 border border-blue-200 rounded-lg p-3 leading-relaxed">
+                    G = (w₁ × Functional) + (w₂ × (100 − PlagiarismIndex)) + (w₃ × PeerReviewAvg)
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-violet-700 mb-1.5">
+                    AST Jaccard Similarity Index
+                  </div>
+                  <div className="font-mono text-sm text-violet-950 bg-violet-50 border border-violet-200 rounded-lg p-3 leading-relaxed">
+                    Similarity(A, B) = (|Tokens(A) ∩ Tokens(B)| / |Tokens(A) ∪ Tokens(B)|) × 100%
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="obe-mapping" className="lg:col-span-7 space-y-5">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-teal-700" />
+                <h2 className="font-display text-2xl font-bold text-slate-900">
+                  03. Outcome-Based Education (OBE) Rubric Alignment
+                </h2>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-gradient-to-r from-slate-50 to-indigo-50/50 text-slate-700">
+                      <th className="py-3 px-4 font-semibold">PO Category</th>
+                      <th className="py-3 px-4 font-semibold">Program Outcome Alignment</th>
+                      <th className="py-3 px-4 font-semibold">SkillForge Implementation</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-slate-700">
+                    <tr>
+                      <td className="py-3 px-4 font-mono font-bold text-sky-700 whitespace-nowrap">
+                        PO-2
+                      </td>
+                      <td className="py-3 px-4">Problem Analysis &amp; Edge Case Handling</td>
+                      <td className="py-3 px-4">
+                        Hidden unit test suites &amp; runtime execution profiling
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-3 px-4 font-mono font-bold text-violet-700 whitespace-nowrap">
+                        PO-3
