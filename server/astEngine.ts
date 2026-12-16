@@ -188,3 +188,19 @@ export function tokenizeNormalizedAst(sourceCode: string, language: Language): s
     else if (ch === '=') rawTokens.push('OP_ASSIGN');
     else if (['+', '-', '*', '/', '%'].includes(ch)) rawTokens.push('OP_ARITH');
     else if (['<', '>'].includes(ch)) rawTokens.push('OP_COMP');
+    else if (ch === '!') rawTokens.push('OP_LOGIC');
+    else if (ch === ';') rawTokens.push('STMT_END');
+    else if (ch === ':') rawTokens.push('COLON');
+    else if (ch === ',') rawTokens.push('SEP');
+    else if (ch === '.') rawTokens.push('MEMBER_ACCESS');
+
+    i++;
+  }
+
+  return rawTokens;
+}
+
+/**
+ * Builds indexed structural 3-gram AST fingerprints so Jaccard set similarity
+ * captures structural subtree flow rather than mere bag-of-keywords overlap.
+ */
