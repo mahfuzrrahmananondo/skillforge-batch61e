@@ -236,3 +236,19 @@ export function computeAstJaccardSimilarity(tokensA: string[], tokensB: string[]
   if (shinglesA.size === 0 && shinglesB.size === 0) {
     return {
       similarityPercent: 0,
+      intersectionCount: 0,
+      unionCount: 0,
+      sharedPatterns: [],
+    };
+  }
+
+  const intersection: string[] = [];
+  for (const s of shinglesA) {
+    if (shinglesB.has(s)) {
+      intersection.push(s);
+    }
+  }
+
+  const unionSet = new Set([...shinglesA, ...shinglesB]);
+  const similarityPercent = unionSet.size === 0
+    ? 0
