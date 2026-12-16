@@ -318,3 +318,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                       className="mb-4 px-3.5 py-2.5 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg"
                     >
                       {error}
+                    </div>
+                  )}
+
+                  {activeTab === 'demo' && (
+                    <div className="space-y-3">
+                      <p className="text-sm text-slate-600 mb-3">
+                        Select a pre-seeded Batch 61[E] lab profile to explore Student execution &amp;
+                        peer review or Instructor AST auditing.
+                      </p>
+                      <div className="space-y-2">
+                        {demoProfiles.map((profile, idx) => {
+                          const isInstructor = profile.role === 'INSTRUCTOR';
+                          const tone = isInstructor
+                            ? 'border-violet-200 hover:border-violet-400 hover:bg-violet-50/60'
+                            : idx % 2 === 0
+                              ? 'border-sky-200 hover:border-sky-400 hover:bg-sky-50/60'
+                              : 'border-teal-200 hover:border-teal-400 hover:bg-teal-50/60';
+                          const iconBg = isInstructor
+                            ? 'bg-violet-100 text-violet-700'
+                            : idx % 2 === 0
+                              ? 'bg-sky-100 text-sky-700'
+                              : 'bg-teal-100 text-teal-700';
+
+                          return (
+                            <button
+                              key={profile.id}
+                              type="button"
+                              disabled={loading}
+                              onClick={() => handleDemoEnter(profile.id)}
+                              className={`w-full px-3.5 py-3 bg-white border rounded-xl transition-all flex items-center justify-between gap-3 text-left cursor-pointer disabled:opacity-60 ${tone}`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div
+                                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}
+                                >
+                                  {isInstructor ? (
+                                    <UserCheck className="w-4 h-4" />
+                                  ) : (
+                                    <GraduationCap className="w-4 h-4" />
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-sm font-semibold text-slate-900 truncate">
+                                    {profile.name}
+                                  </div>
+                                  <div className="text-xs text-slate-500 mt-0.5 truncate">
+                                    {isInstructor ? 'Course Instructor' : 'Student'} ·{' '}
+                                    <span className="font-mono tabular-nums">
+                                      {profile.studentId}
+                                    </span>{' '}
+                                    · {profile.batch}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 whitespace-nowrap shrink-0">
+                                Enter <ArrowRight className="w-3.5 h-3.5" />
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'login' && (
+                    <form onSubmit={handleLoginSubmit} className="space-y-4">
+                      <div>
+                        <label
+                          htmlFor="login-email"
+                          className="block text-sm font-medium text-slate-700 mb-1.5"
+                        >
+                          University Email
+                        </label>
+                        <input
+                          id="login-email"
+                          type="email"
+                          required
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
+                          placeholder="student@batch61e.edu"
