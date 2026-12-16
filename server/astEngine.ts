@@ -220,3 +220,19 @@ export function buildAstShingles(tokens: string[], windowSize = 3): string[] {
   }
 
   return shingles;
+}
+
+export interface AstComparisonResult {
+  similarityPercent: number;
+  intersectionCount: number;
+  unionCount: number;
+  sharedPatterns: string[];
+}
+
+export function computeAstJaccardSimilarity(tokensA: string[], tokensB: string[]): AstComparisonResult {
+  const shinglesA = new Set(buildAstShingles(tokensA));
+  const shinglesB = new Set(buildAstShingles(tokensB));
+
+  if (shinglesA.size === 0 && shinglesB.size === 0) {
+    return {
+      similarityPercent: 0,
