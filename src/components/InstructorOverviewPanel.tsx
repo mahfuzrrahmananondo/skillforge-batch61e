@@ -100,3 +100,104 @@ export function InstructorOverviewPanel({
         prev
           ? {
               ...prev,
+              students: prev.students.map((s) =>
+                s.id === student.id ? { ...s, active: res.student.active } : s
+              ),
+            }
+          : prev
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update student status.');
+    }
+  }
+
+  const visibleStudents = useMemo(() => {
+    if (!data) return [];
+    const q = searchQuery.trim().toLowerCase();
+    return data.students.filter((s) => {
+      if (filter === 'ACTIVE' && !s.active) return false;
+      if (filter === 'FLAGGED' && s.flaggedCount === 0) return false;
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.studentId.toLowerCase().includes(q) ||
+        s.email.toLowerCase().includes(q)
+      );
+    });
+  }, [data, filter, searchQuery]);
+
+  const inspectedSubmission = useMemo(
+    () => data?.recentSubmissions.find((s) => s.id === inspectedSubId) ?? null,
+    [data, inspectedSubId]
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* 5-Column Color-Coded KPI Command Strip */}
+      {data && (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="bg-sky-50/70 border border-sky-200 rounded-xl p-4">
+            <div className="text-xs font-medium text-sky-700">Enrolled Students</div>
+            <div className="font-display text-2xl font-bold text-sky-950 tabular-nums mt-1">
+              {data.stats.enrolledStudents}
+            </div>
+          </div>
+          <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4">
+            <div className="text-xs font-medium text-indigo-700">Lab Assignments</div>
+            <div className="font-display text-2xl font-bold text-indigo-950 tabular-nums mt-1">
+              {data.stats.totalAssignments}
+            </div>
+          </div>
+          <div className="bg-teal-50/70 border border-teal-200 rounded-xl p-4">
+            <div className="text-xs font-medium text-teal-700">Code Submissions</div>
+            <div className="font-display text-2xl font-bold text-teal-950 tabular-nums mt-1">
+              {data.stats.totalSubmissions}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('ast-matrix')}
+            className="bg-rose-50/70 border border-rose-200 hover:border-rose-400 rounded-xl p-4 text-left transition-colors cursor-pointer"
+          >
+            <div className="text-xs font-medium text-rose-700">Flagged AST Pairs</div>
+            <div className="font-display text-2xl font-bold text-rose-800 tabular-nums mt-1">
+              {data.stats.flaggedPairs}
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('gradebook-routing')}
+            className="bg-amber-50/70 border border-amber-200 hover:border-amber-400 rounded-xl p-4 text-left transition-colors cursor-pointer"
+          >
+            <div className="text-xs font-medium text-amber-700">Peer Reviews Done</div>
+            <div className="font-display text-2xl font-bold text-amber-950 tabular-nums mt-1">
+              {data.stats.completedReviews} / {data.stats.totalReviews}
+            </div>
+          </button>
+        </div>
+      )}
+
+      {/* Quick Action Bar */}
+      <div className="bg-white border border-violet-200/80 rounded-xl overflow-hidden">
+        <div className="h-1 bg-gradient-to-r from-violet-600 via-indigo-600 to-teal-500" />
+        <div className="p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-base font-bold text-slate-900">
+              Instructor Lab Command Console
+            </h2>
+            <p className="text-xs text-violet-700 mt-0.5">
+              Enroll Batch 61[E] students, audit live submissions, and launch AST or peer routing
+              workflows
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('ast-matrix')}
+              className="px-3.5 py-2 text-xs font-medium text-violet-800 bg-violet-100 hover:bg-violet-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Open AST Matrix
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('gradebook-routing')}
