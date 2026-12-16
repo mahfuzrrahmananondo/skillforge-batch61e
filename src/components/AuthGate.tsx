@@ -398,3 +398,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                           value={loginEmail}
                           onChange={(e) => setLoginEmail(e.target.value)}
                           placeholder="student@batch61e.edu"
+                          className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="login-password"
+                          className="block text-sm font-medium text-slate-700 mb-1.5"
+                        >
+                          Password
+                        </label>
+                        <input
+                          id="login-password"
+                          type="password"
+                          required
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          placeholder="Enter your password"
+                          className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full py-2.5 px-4 text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg transition-all cursor-pointer disabled:opacity-60"
+                      >
+                        {loading ? 'Verifying...' : 'Sign In'}
+                      </button>
+                    </form>
+                  )}
+
+                  {activeTab === 'register' && (
+                    <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
+                      <div>
+                        <span className="block text-xs font-medium text-slate-700 mb-1.5">
+                          Account Role
+                        </span>
+                        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRegRole('STUDENT');
+                              setError(null);
+                            }}
+                            className={`py-1.5 px-2.5 text-xs font-medium rounded-md flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                              regRole === 'STUDENT'
+                                ? 'bg-teal-600 text-white shadow-sm'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            <GraduationCap className="w-3.5 h-3.5" />
+                            Student
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRegRole('INSTRUCTOR');
+                              setError(null);
+                            }}
+                            className={`py-1.5 px-2.5 text-xs font-medium rounded-md flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                              regRole === 'INSTRUCTOR'
+                                ? 'bg-violet-600 text-white shadow-sm'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            Instructor
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label
+                            htmlFor="reg-name"
+                            className="block text-xs font-medium text-slate-700 mb-1"
+                          >
+                            Full Name
+                          </label>
+                          <input
+                            id="reg-name"
