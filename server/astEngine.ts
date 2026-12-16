@@ -173,3 +173,18 @@ export function tokenizeNormalizedAst(sourceCode: string, language: Language): s
       continue;
     }
     if (twoChar === '->' || twoChar === '=>') {
+      rawTokens.push('OP_ARROW');
+      i += 2;
+      continue;
+    }
+
+    // Single-char operators & structural punctuation
+    if (ch === '{') rawTokens.push('BLOCK_OPEN');
+    else if (ch === '}') rawTokens.push('BLOCK_CLOSE');
+    else if (ch === '(') rawTokens.push('PAREN_OPEN');
+    else if (ch === ')') rawTokens.push('PAREN_CLOSE');
+    else if (ch === '[') rawTokens.push('INDEX_OPEN');
+    else if (ch === ']') rawTokens.push('INDEX_CLOSE');
+    else if (ch === '=') rawTokens.push('OP_ASSIGN');
+    else if (['+', '-', '*', '/', '%'].includes(ch)) rawTokens.push('OP_ARITH');
+    else if (['<', '>'].includes(ch)) rawTokens.push('OP_COMP');
