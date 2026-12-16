@@ -19,3 +19,23 @@ export function generateDoubleBlindPeerRoutes(
     const existing = latestByStudent.get(sub.studentId);
     if (!existing || sub.submittedAt > existing.submittedAt) {
       latestByStudent.set(sub.studentId, sub);
+    }
+  }
+
+  const ring = Array.from(latestByStudent.values());
+  const n = ring.length;
+  if (n < 2) {
+    return [];
+  }
+
+  // Fisher-Yates shuffle using crypto.randomInt
+  for (let i = n - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [ring[i], ring[j]] = [ring[j], ring[i]];
+  }
+
+  const now = new Date().toISOString();
+  const routes: PeerReview[] = [];
+
+  for (let i = 0; i < n; i++) {
+    const reviewer = ring[i];
