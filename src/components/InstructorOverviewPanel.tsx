@@ -302,3 +302,104 @@ export function InstructorOverviewPanel({
                 type="password"
                 minLength={6}
                 value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Min 6 chars if email login needed"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-2.5 px-4 text-xs font-medium text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 rounded-lg shadow-sm cursor-pointer disabled:opacity-50"
+            >
+              {submitting ? 'Enrolling...' : 'Enroll Student'}
+            </button>
+          </div>
+        </form>
+
+        {/* Student Roster Table */}
+        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-slate-50 to-violet-50/40 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-display text-sm font-semibold text-slate-900">
+              Batch Student Roster ({visibleStudents.length})
+            </h3>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search roster..."
+                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-600"
+                />
+              </div>
+
+              <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+                {(['ALL', 'ACTIVE', 'FLAGGED'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setFilter(tab)}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                      filter === tab
+                        ? 'bg-violet-600 text-white shadow-sm'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    {tab === 'ALL' ? 'All' : tab === 'ACTIVE' ? 'Active' : 'AST Flagged'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="p-8 text-center text-sm text-slate-500">Loading student roster...</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
+                    <th className="py-2.5 px-4 font-semibold">Student</th>
+                    <th className="py-2.5 px-4 font-semibold">ID</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Submissions</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Avg Score</th>
+                    <th className="py-2.5 px-4 font-semibold">AST Integrity</th>
+                    <th className="py-2.5 px-4 font-semibold">Status</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-xs">
+                  {visibleStudents.map((s) => (
+                    <tr key={s.id} className="hover:bg-violet-50/20">
+                      <td className="py-2.5 px-4">
+                        <div className="font-medium text-slate-900">{s.name}</div>
+                        <div className="text-slate-500">{s.email}</div>
+                      </td>
+                      <td className="py-2.5 px-4 font-mono tabular-nums text-slate-700">
+                        {s.studentId}
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-800">
+                        {s.submissionCount}
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono font-semibold tabular-nums text-sky-800">
+                        {s.avgFunctionalScore !== null ? `${s.avgFunctionalScore}%` : '—'}
+                      </td>
+                      <td className="py-2.5 px-4">
+                        {s.flaggedCount > 0 ? (
+                          <span className="inline-flex items-center gap-1 font-bold text-rose-700">
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            {s.flaggedCount} Flagged
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Nominal
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-4">
+                        {s.active ? (
