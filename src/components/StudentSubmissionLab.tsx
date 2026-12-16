@@ -133,3 +133,137 @@ export function StudentSubmissionLab({
 
   if (!assignment) {
     return (
+      <div className="bg-white border border-slate-200 rounded-xl p-10 text-center">
+        <p className="text-sm text-slate-600">No programming assignments have been published yet.</p>
+      </div>
+    );
+  }
+
+  function handleLanguageSwitch(nextLang: Language) {
+    setLanguage(nextLang);
+    if (latestSubmissionForAssignment && latestSubmissionForAssignment.language === nextLang) {
+      setSourceCode(latestSubmissionForAssignment.sourceCode);
+    } else {
+      setSourceCode(assignment.starterCode[nextLang] || '');
+    }
+    setError(null);
+  }
+
+  function handleResetStarter() {
+    setSourceCode(assignment.starterCode[language] || '');
+    setStatusNotice('Loaded starter template for ' + LANGUAGE_LABELS[language] + '.');
+  }
+
+  async function handleRunPublic() {
+    setError(null);
+    setStatusNotice(null);
+    setRunningDry(true);
+    try {
+      const res = await apiFetch<DryRunResponse>('/api/submissions/run', {
+        method: 'POST',
+        token,
+        body: {
+          assignmentId: assignment.id,
+          language,
+          sourceCode,
+        },
+      });
+      setActiveResults({
+        isOfficial: false,
+        functionalScore: res.summary.functionalScore,
+        passedCount: res.summary.passedCount,
+        totalCount: res.summary.totalCount,
+        avgRuntimeMs: res.summary.avgRuntimeMs,
+        executionStatus: res.summary.executionStatus,
+        results: res.summary.results,
+        astTokens: res.astPreview,
+      });
+      setStatusNotice(
+        'Public test dry run completed. Submit & Grade to run hidden tests and record your score.'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Execution failed.');
+    } finally {
+      setRunningDry(false);
+    }
+  }
+
+  async function handleSubmitOfficial() {
+    setError(null);
+    setStatusNotice(null);
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<{ submission: Submission }>('/api/submissions', {
+        method: 'POST',
+        token,
+        body: {
+          assignmentId: assignment.id,
+          language,
+          sourceCode,
+        },
+      });
+      onSubmissionCreated(res.submission);
+      setActiveResults({
+        isOfficial: true,
+        functionalScore: res.submission.functionalScore,
+        passedCount: res.submission.passedCount,
+        totalCount: res.submission.totalCount,
+        avgRuntimeMs: res.submission.avgRuntimeMs,
+        executionStatus: res.submission.executionStatus,
+        results: res.submission.executionResults,
+        astTokens: res.submission.normalizedAstTokens,
+      });
+      setStatusNotice(
+        `Submission recorded (${res.submission.anonymizedAlias}). AST similarity vectors updated across Batch 61[E].`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Submission failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const publicTests = assignment.testCases.filter((tc) => !tc.isHidden);
+  const hiddenCount = assignment.testCases.filter((tc) => tc.isHidden).length;
+  const lineCount = Math.max(12, sourceCode.split('\n').length);
+
+  return (
+    <div className="space-y-6">
+      {/* Assignment Selector Bar */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {assignments.map((item) => {
+            const sub = mySubmissions.find((s) => s.assignmentId === item.id);
+            const active = item.id === assignment.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedAssignmentId(item.id)}
+                className={`px-3.5 py-2.5 rounded-xl text-left transition-all border cursor-pointer ${
+                  active
+                    ? 'bg-gradient-to-br from-blue-600 to-indigo-600 border-indigo-600 text-white shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40'
+                }`}
+              >
+                <div
+                  className={`text-xs font-mono font-semibold ${
+                    active ? 'text-sky-200' : 'text-indigo-700'
+                  }`}
+                >
+                  {item.code}
+                </div>
+                <div className="text-xs font-medium truncate max-w-[200px]">{item.title}</div>
+                <div
+                  className={`text-[11px] mt-0.5 tabular-nums ${
+                    active ? 'text-blue-100' : sub ? 'text-emerald-700 font-medium' : 'text-slate-500'
+                  }`}
+                >
+                  {sub ? `Score ${sub.functionalScore}%` : 'Not submitted'}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2 shrink-0">
