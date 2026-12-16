@@ -204,3 +204,19 @@ export function tokenizeNormalizedAst(sourceCode: string, language: Language): s
  * Builds indexed structural 3-gram AST fingerprints so Jaccard set similarity
  * captures structural subtree flow rather than mere bag-of-keywords overlap.
  */
+export function buildAstShingles(tokens: string[], windowSize = 3): string[] {
+  if (tokens.length === 0) return [];
+  if (tokens.length < windowSize) return [tokens.join(' -> ')];
+
+  const counts = new Map<string, number>();
+  const shingles: string[] = [];
+
+  for (let i = 0; i <= tokens.length - windowSize; i++) {
+    const gram = tokens.slice(i, i + windowSize).join(' -> ');
+    const occurrence = (counts.get(gram) ?? 0) + 1;
+    counts.set(gram, occurrence);
+    // Indexing repeated structural patterns preserves multiset cardinality in set Jaccard
+    shingles.push(`${gram} #${occurrence}`);
+  }
+
+  return shingles;
