@@ -205,3 +205,209 @@ function mapExitStatusSignal(statusNum: number): string | null {
   if (statusNum === 137) return 'SIGKILL';
   return null;
 }
+
+const JUDGE0_BATCH_URL = 'https://ce.judge0.com/submissions/batch?base64_encoded=true';
+const JUDGE0_TIMEOUT_MS = 20000;
+
+const JUDGE0_LANGUAGE_IDS: Record<Language, number> = {
+  python: 109,     // Python 3.13.2
+  javascript: 102, // Node.js 22.08.0
+  c: 103,          // C (GCC 14.1.0)
+  cpp: 105,        // C++ (GCC 14.1.0)
+  java: 91,        // Java (JDK 17.0.6)
+};
+
+interface Judge0SubmissionResult {
+  token?: string;
+  stdout?: string | null;
+  stderr?: string | null;
+  compile_output?: string | null;
+  message?: string | null;
+  time?: string | null;
+  status?: { id: number; description?: string };
+}
+
+function toBase64(text: string): string {
+  return Buffer.from(text, 'utf8').toString('base64');
+}
+
+function fromBase64(b64: string | null | undefined): string {
+  if (!b64) return '';
+  return Buffer.from(b64, 'base64').toString('utf8');
+}
+
+function prepareJavaForJudge0(sourceCode: string): string {
+  const { className } = detectJavaTarget(sourceCode);
+  let prepared = sourceCode.replace(/^\s*package\s+[A-Za-z_][A-Za-z0-9_.]*\s*;/m, '');
+  if (className !== 'Main') {
+    prepared = prepared.replace(new RegExp(`\\bclass\\s+${className}\\b`), 'class Main');
+  }
+  return prepared;
+}
+
+async function executeViaJudge0Batch(
+  language: Language,
+  sourceCode: string,
+  testCases: TestCase[]
+): Promise<ExecutionSummary> {
+  const languageId = JUDGE0_LANGUAGE_IDS[language];
+  const preparedSource = language === 'java' ? prepareJavaForJudge0(sourceCode) : sourceCode;
+  const compilerOptions =
+    language === 'c' ? '-O2 -std=c11 -lm' : language === 'cpp' ? '-O2 -std=c++17' : undefined;
+
+  const submissionsPayload = testCases.map((tc) => ({
+    language_id: languageId,
+    source_code: toBase64(preparedSource),
+    stdin: toBase64(tc.input),
+    ...(compilerOptions ? { compiler_options: compilerOptions } : {}),
+  }));
+
+  const createRes = await fetch(JUDGE0_BATCH_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ submissions: submissionsPayload }),
+    signal: AbortSignal.timeout(JUDGE0_TIMEOUT_MS),
+  });
+
+  if (!createRes.ok) {
+    throw new Error(`Judge0 batch create returned HTTP ${createRes.status}`);
+  }
+
+  const tokenList = (await createRes.json()) as Array<{ token?: string }>;
+  const tokens = tokenList.map((t) => t.token).filter((t): t is string => Boolean(t));
+  if (tokens.length !== testCases.length) {
+    throw new Error('Judge0 batch did not return expected tokens.');
+  }
+
+  const pollUrl = `${JUDGE0_BATCH_URL}&tokens=${encodeURIComponent(tokens.join(','))}&fields=token,stdout,stderr,compile_output,message,status,time`;
+  const startedAt = Date.now();
+  let completed: Judge0SubmissionResult[] | null = null;
+
+  while (Date.now() - startedAt < JUDGE0_TIMEOUT_MS) {
+    await new Promise((r) => setTimeout(r, 650));
+    const pollRes = await fetch(pollUrl, {
+      signal: AbortSignal.timeout(JUDGE0_TIMEOUT_MS),
+    });
+    if (!pollRes.ok) {
+      throw new Error(`Judge0 poll returned HTTP ${pollRes.status}`);
+    }
+    const pollData = (await pollRes.json()) as { submissions?: Judge0SubmissionResult[] };
+    const list = pollData.submissions ?? [];
+    if (list.length === testCases.length && list.every((s) => (s.status?.id ?? 0) >= 3)) {
+      completed = list;
+      break;
+    }
+  }
+
+  if (!completed) {
+    throw new Error('Judge0 execution polling timed out.');
+  }
+
+  const results: ExecutionCaseResult[] = [];
+  let passedCount = 0;
+  let totalRuntime = 0;
+
+  for (let i = 0; i < testCases.length; i++) {
+    const tc = testCases[i];
+    const item = completed[i];
+    const statusId = item.status?.id ?? 13;
+    const durationMs = Math.max(1, Math.round(Number.parseFloat(item.time ?? '0.01') * 1000) || 1);
+    totalRuntime += durationMs;
+
+    const stdout = fromBase64(item.stdout);
+    const stderr = fromBase64(item.stderr);
+    const compileOutput = fromBase64(item.compile_output);
+    const sysMsg = fromBase64(item.message);
+    const actual = normalizeOutput(stdout);
+    const expected = normalizeOutput(tc.expectedOutput);
+
+    let verdict: ExecutionVerdict = 'FAIL';
+    let errorMessage: string | undefined;
+
+    if (statusId === 6) {
+      verdict = 'COMPILE_ERROR';
+      errorMessage = compileOutput.trim() || item.status?.description || 'Compilation failed.';
+    } else if (statusId === 5) {
+      verdict = 'TLE';
+      errorMessage = 'Time limit exceeded in sandbox';
+    } else if (statusId >= 7) {
+      verdict = 'RUNTIME_ERROR';
+      errorMessage =
+        stderr.trim() || sysMsg.trim() || item.status?.description || 'Runtime error in sandbox';
+    } else if (actual === expected) {
+      verdict = 'PASS';
+      passedCount++;
+    } else {
+      verdict = 'FAIL';
+    }
+
+    results.push({
+      testCaseId: tc.id,
+      label: tc.label,
+      isHidden: tc.isHidden,
+      verdict,
+      durationMs,
+      inputPreview: tc.isHidden ? undefined : tc.input,
+      expectedOutput: tc.isHidden ? undefined : expected,
+      actualOutput: tc.isHidden ? undefined : actual,
+      errorMessage: tc.isHidden && verdict === 'FAIL' ? 'Hidden test case mismatch' : errorMessage,
+    });
+  }
+
+  const totalCount = testCases.length;
+  const functionalScore = Math.round((passedCount / totalCount) * 1000) / 10;
+  const avgRuntimeMs = Math.round(totalRuntime / totalCount);
+
+  let executionStatus: 'PASSED' | 'PARTIAL' | 'FAILED' | 'ERROR' = 'FAILED';
+  if (passedCount === totalCount) executionStatus = 'PASSED';
+  else if (passedCount > 0) executionStatus = 'PARTIAL';
+  else if (
+    results.some(
+      (r) => r.verdict === 'COMPILE_ERROR' || r.verdict === 'RUNTIME_ERROR' || r.verdict === 'TLE'
+    )
+  ) {
+    executionStatus = 'ERROR';
+  }
+
+  return {
+    results,
+    functionalScore,
+    passedCount,
+    totalCount,
+    avgRuntimeMs,
+    executionStatus,
+  };
+}
+
+async function runWandboxCase(
+  language: Language,
+  sourceCode: string,
+  stdinData: string
+): Promise<{
+  durationMs: number;
+  compileError?: string;
+  timedOut: boolean;
+  runtimeError?: string;
+  stdout: string;
+}> {
+  const start = performance.now();
+  let payload: Record<string, unknown>;
+
+  if (language === 'python') {
+    payload = {
+      code: sourceCode,
+      compiler: 'cpython-3.14.10',
+      stdin: stdinData,
+    };
+  } else if (language === 'c') {
+    payload = {
+      code: sourceCode,
+      compiler: 'gcc-13.2.0-c',
+      'compiler-option-raw': '-O2\n-std=c11\n-lm',
+      stdin: stdinData,
+    };
+  } else if (language === 'cpp') {
+    payload = {
+      code: sourceCode,
+      compiler: 'gcc-13.2.0',
+      'compiler-option-raw': '-O2\n-std=c++17',
