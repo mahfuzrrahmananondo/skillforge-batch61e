@@ -140,3 +140,145 @@ export function InstructorAstMatrixPanel({ token, assignments }: InstructorAstMa
               disabled={scanning}
               onClick={handleRunScan}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${scanning ? 'animate-spin' : ''}`} />
+              {scanning ? 'Scanning ASTs...' : 'Run Batch AST Scan'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {notice && (
+        <div className="px-4 py-3 text-sm text-violet-900 bg-violet-50 border border-violet-200 rounded-xl">
+          {notice}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-500">
+          Computing pairwise AST token matrix...
+        </div>
+      ) : !data || data.submissions.length < 2 ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-1">
+          <div className="text-sm font-medium text-slate-900">
+            Insufficient Submissions for Pairwise Comparison
+          </div>
+          <p className="text-sm text-slate-600">
+            At least 2 student submissions are required on this assignment to compute pairwise AST
+            similarity.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* N x N Multi-Step Color Heatmap Matrix */}
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-gradient-to-r from-violet-50/70 via-slate-50 to-sky-50/60 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-semibold text-slate-900">
+                Pairwise Similarity Matrix ({data.submissions.length} Submissions)
+              </h3>
+              <span className="text-xs text-slate-600">
+                Click any off-diagonal cell to inspect structural AST match
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50">
+                    <th className="py-2.5 px-3 text-left font-semibold text-slate-700 sticky left-0 bg-slate-50">
+                      Student
+                    </th>
+                    {data.submissions.map((col) => (
+                      <th
+                        key={col.id}
+                        className="py-2.5 px-3 text-center font-semibold text-slate-700 whitespace-nowrap"
+                      >
+                        <div>{col.studentName.split(' ')[0]}</div>
+                        <div className="font-mono text-[10px] text-indigo-700">
+                          {col.universityId}
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {data.submissions.map((row) => (
+                    <tr key={row.id}>
+                      <td className="py-2.5 px-3 font-medium text-slate-900 whitespace-nowrap sticky left-0 bg-white border-r border-slate-200">
+                        <div>{row.studentName}</div>
+                        <div className="font-mono text-[11px] text-slate-500">
+                          {row.universityId} · {row.language.toUpperCase()}
+                        </div>
+                      </td>
+                      {data.submissions.map((col) => {
+                        if (row.id === col.id) {
+                          return (
+                            <td
+                              key={col.id}
+                              className="py-2.5 px-3 text-center font-mono text-slate-400 bg-slate-100/70"
+                            >
+                              —
+                            </td>
+                          );
+                        }
+                        const pair = pairLookup.get(`${row.id}:${col.id}`);
+                        const pct = pair?.similarityPercent ?? 0;
+                        const flagged = pair?.flagged ?? false;
+                        const selected = pair?.id === inspectedPairId;
+
+                        const cellTone = flagged
+                          ? 'bg-rose-100 text-rose-800 font-bold border border-rose-300 hover:bg-rose-200'
+                          : pct >= 50
+                            ? 'bg-amber-100/80 text-amber-900 font-semibold border border-amber-300 hover:bg-amber-200/80'
+                            : pct >= 25
+                              ? 'bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100'
+                              : 'bg-emerald-50/70 text-emerald-800 border border-emerald-200/70 hover:bg-emerald-100';
+
+                        return (
+                          <td key={col.id} className="p-1 text-center">
+                            <button
+                              type="button"
+                              onClick={() => pair && setInspectedPairId(pair.id)}
+                              className={`w-full py-2 px-2 rounded-md font-mono tabular-nums transition-colors cursor-pointer ${
+                                selected ? 'ring-2 ring-violet-600' : ''
+                              } ${cellTone}`}
+                            >
+                              {pct.toFixed(1)}%
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Ranked Pair List + Side-by-Side AST Diff Inspector */}
+          <div className="grid lg:grid-cols-12 gap-6 items-start">
+            {/* Ranked Pairs Table */}
+            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                <h3 className="font-display text-sm font-semibold text-slate-900">
+                  Ranked Pairs
+                </h3>
+                <div className="flex items-center gap-1 p-0.5 bg-slate-200/70 rounded-md">
+                  <button
+                    type="button"
+                    onClick={() => setFilter('all')}
+                    className={`px-2.5 py-1 text-xs font-medium rounded cursor-pointer ${
+                      filter === 'all'
+                        ? 'bg-violet-600 text-white shadow-sm'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    All ({data.pairs.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilter('flagged')}
+                    className={`px-2.5 py-1 text-xs font-medium rounded cursor-pointer ${
+                      filter === 'flagged'
+                        ? 'bg-rose-600 text-white shadow-sm'
+                        : 'text-slate-600'
