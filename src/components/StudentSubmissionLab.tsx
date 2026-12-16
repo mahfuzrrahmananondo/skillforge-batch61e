@@ -267,3 +267,137 @@ export function StudentSubmissionLab({
         </div>
 
         <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2 shrink-0">
+          <span className="font-medium text-indigo-700">Due {assignment.dueDate}</span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {publicTests.length} Public / {hiddenCount} Hidden Tests
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">
+            Weights {assignment.weights.w1Test}/{assignment.weights.w2Originality}/
+            {assignment.weights.w3PeerReview}
+          </span>
+        </div>
+      </div>
+
+      {/* Problem Specification + Public Samples */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="h-1 bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600" />
+        <div className="p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-mono font-semibold text-sky-700">{assignment.code}</div>
+              <h2 className="font-display text-lg font-bold text-slate-900">{assignment.title}</h2>
+            </div>
+            {latestSubmissionForAssignment && (
+              <div className="text-xs text-teal-700 font-medium tabular-nums">
+                Latest {latestSubmissionForAssignment.anonymizedAlias} ·{' '}
+                {new Date(latestSubmissionForAssignment.submittedAt).toLocaleString()}
+              </div>
+            )}
+          </div>
+          <p className="text-sm text-slate-700 leading-relaxed">{assignment.description}</p>
+
+          {publicTests.length > 0 && (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+              {publicTests.map((tc) => (
+                <div
+                  key={tc.id}
+                  className="bg-sky-50/50 border border-sky-200/80 rounded-xl p-3 text-xs"
+                >
+                  <div className="font-semibold text-sky-900 mb-1.5">{tc.label}</div>
+                  <div className="grid grid-cols-2 gap-2 font-mono">
+                    <div>
+                      <div className="text-[11px] text-slate-500 mb-0.5">stdin</div>
+                      <pre className="bg-white border border-sky-200/70 rounded-lg p-1.5 overflow-x-auto text-slate-800 whitespace-pre-wrap">
+                        {tc.input.trim()}
+                      </pre>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-slate-500 mb-0.5">expected</div>
+                      <pre className="bg-white border border-sky-200/70 rounded-lg p-1.5 overflow-x-auto text-emerald-800 font-medium whitespace-pre-wrap">
+                        {tc.expectedOutput.trim()}
+                      </pre>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Editor & Execution Verdict Split */}
+      <div className="grid lg:grid-cols-12 gap-6 items-start">
+        {/* Code Editor Column */}
+        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-slate-50 to-indigo-50/40">
+            <div className="flex items-center gap-1 p-1 bg-slate-200/80 rounded-lg">
+              {assignment.allowedLanguages.map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => handleLanguageSwitch(lang)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    language === lang
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {LANGUAGE_LABELS[lang]}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleResetStarter}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:text-indigo-700 bg-white border border-slate-200 hover:border-indigo-300 rounded-md cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Starter
+            </button>
+          </div>
+
+          {/* Code Editor with Line Gutter */}
+          <div className="flex bg-slate-950 text-slate-100 font-mono text-[13px] leading-6">
+            <div
+              aria-hidden="true"
+              className="select-none py-4 px-3 text-right text-indigo-400/70 bg-slate-900/90 border-r border-slate-800 tabular-nums min-w-[44px]"
+            >
+              {Array.from({ length: lineCount }).map((_, idx) => (
+                <div key={idx}>{idx + 1}</div>
+              ))}
+            </div>
+            <textarea
+              aria-label="Source code editor"
+              spellCheck={false}
+              value={sourceCode}
+              onChange={(e) => setSourceCode(e.target.value)}
+              rows={Math.max(16, Math.min(28, lineCount + 1))}
+              className="code-editor w-full p-4 bg-transparent text-slate-100 focus:outline-none resize-y font-mono text-[13px] leading-6"
+            />
+          </div>
+
+          {/* Action Footer */}
+          <div className="px-4 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-slate-500">
+              Isolated sandbox · 2000ms timeout (4000ms Java) · 16KB stream limit
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                disabled={runningDry || submitting || !sourceCode.trim()}
+                onClick={handleRunPublic}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-sky-800 bg-sky-100 hover:bg-sky-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              >
+                <Play className="w-3.5 h-3.5" />
+                {runningDry ? 'Running...' : 'Run Public Tests'}
+              </button>
+              <button
+                type="button"
+                disabled={runningDry || submitting || !sourceCode.trim()}
+                onClick={handleSubmitOfficial}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
