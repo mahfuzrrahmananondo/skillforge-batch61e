@@ -195,3 +195,200 @@ async function startServer() {
       studentId?: string;
       email?: string;
       password?: string;
+      batch?: string;
+      role?: string;
+      inviteCode?: string;
+    };
+
+    if (role === 'ADMIN') {
+      res.status(403).json({ error: 'Admin accounts cannot be self-registered.' });
+      return;
+    }
+
+    if (role !== undefined && role !== 'STUDENT' && role !== 'INSTRUCTOR') {
+      res.status(400).json({ error: 'Invalid account role.' });
+      return;
+    }
+
+    const targetRole: Role = role === 'INSTRUCTOR' ? 'INSTRUCTOR' : 'STUDENT';
+
+    if (targetRole === 'INSTRUCTOR') {
+      const envInvite = process.env.INSTRUCTOR_INVITE_CODE?.trim();
+      if (envInvite) {
+        const supplied = typeof inviteCode === 'string' ? inviteCode.trim() : '';
+        const a = Buffer.from(supplied);
+        const b = Buffer.from(envInvite);
+        if (!supplied || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+          res.status(401).json({ error: 'Invalid or missing instructor invite code.' });
+          return;
+        }
+      }
+    }
+
+    if (!name?.trim() || !studentId?.trim() || !email?.trim() || !password || password.length < 6) {
+      res.status(400).json({
+        error:
+          targetRole === 'INSTRUCTOR'
+            ? 'Name, faculty ID, valid email, and password (min 6 chars) are required.'
+            : 'Name, student ID, valid email, and password (min 6 chars) are required.',
+      });
+      return;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const db = store.getSnapshot();
+    if (db.users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+      res.status(409).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+
+    const newUser = {
+      id: `usr_${crypto.randomUUID().slice(0, 8)}`,
+      name: name.trim(),
+      studentId: studentId.trim(),
+      email: normalizedEmail,
+      role: targetRole,
+      batch: batch?.trim() || 'Batch 61[E]',
+      active: true,
+      passwordHash: hashPassword(password),
+      createdAt: new Date().toISOString(),
+    };
+
+    db.users.push(newUser);
+    store.persist();
+
+    const token = signJwtToken(newUser);
+    res.status(201).json({ token, user: sanitizeUser(newUser) });
+  });
+
+  app.post('/api/auth/login', (req, res) => {
+    const { email, password } = req.body as { email?: string; password?: string };
+    if (!email?.trim() || !password) {
+      res.status(400).json({ error: 'Email and password are required.' });
+      return;
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+    const db = store.getSnapshot();
+    const user = db.users.find((u) => u.email.toLowerCase() === normalizedEmail && u.active);
+    if (!user || !user.passwordHash || !verifyPassword(password, user.passwordHash)) {
+      res.status(401).json({ error: 'Invalid email or password.' });
+      return;
+    }
+    const token = signJwtToken(user);
+    res.json({ token, user: sanitizeUser(user) });
+  });
+
+  app.get('/api/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {
+    const db = store.getSnapshot();
+    const user = db.users.find((u) => u.id === req.authUser?.sub && u.active);
+    if (!user) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+    res.json({ user: sanitizeUser(user) });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Assignment & Test Suite Routes
+  // ---------------------------------------------------------------------------
+  app.get('/api/assignments', requireAuth, (req: AuthenticatedRequest, res) => {
+    const db = store.getSnapshot();
+    const role = req.authUser!.role;
+    const assignments = db.assignments.map((a) => sanitizeAssignmentForRole(a, role));
+    res.json({ assignments });
+  });
+
+  app.post('/api/assignments', requireAuth, requireRole('INSTRUCTOR', 'ADMIN'), (req: AuthenticatedRequest, res) => {
+    const {
+      code,
+      title,
+      description,
+      dueDate,
+      allowedLanguages,
+      weights,
+      plagiarismThreshold,
+      testCases,
+    } = req.body as {
+      code?: string;
+      title?: string;
+      description?: string;
+      dueDate?: string;
+      allowedLanguages?: Language[];
+      weights?: { w1Test: number; w2Originality: number; w3PeerReview: number };
+      plagiarismThreshold?: number;
+      testCases?: Array<Omit<TestCase, 'id'>>;
+    };
+
+    if (!code?.trim() || !title?.trim() || !description?.trim()) {
+      res.status(400).json({ error: 'Assignment code, title, and description are required.' });
+      return;
+    }
+
+    const langs = (allowedLanguages ?? ['python', 'javascript', 'c', 'cpp', 'java']).filter(isValidLanguage);
+    if (langs.length === 0) {
+      res.status(400).json({ error: 'At least one supported language is required.' });
+      return;
+    }
+
+    const validTests = (testCases ?? [])
+      .filter((tc) => tc.label?.trim() && typeof tc.input === 'string' && typeof tc.expectedOutput === 'string')
+      .map((tc) => ({
+        id: `tc_${crypto.randomUUID().slice(0, 8)}`,
+        label: tc.label.trim(),
+        input: tc.input,
+        expectedOutput: tc.expectedOutput,
+        isHidden: Boolean(tc.isHidden),
+      }));
+
+    if (validTests.length === 0) {
+      res.status(400).json({ error: 'At least one test case is required.' });
+      return;
+    }
+
+    const w1 = Number(weights?.w1Test ?? 0.5);
+    const w2 = Number(weights?.w2Originality ?? 0.25);
+    const w3 = Number(weights?.w3PeerReview ?? 0.25);
+    if (Math.abs(w1 + w2 + w3 - 1) > 0.02 || w1 < 0 || w2 < 0 || w3 < 0) {
+      res.status(400).json({ error: 'Composite weights (w1 + w2 + w3) must sum to 1.0.' });
+      return;
+    }
+
+    const threshold = Math.min(100, Math.max(10, Number(plagiarismThreshold ?? 70)));
+
+    const newAssignment: Assignment = {
+      id: `asg_${crypto.randomUUID().slice(0, 8)}`,
+      code: code.trim(),
+      title: title.trim(),
+      description: description.trim(),
+      batch: 'Batch 61[E]',
+      dueDate: dueDate || '2026-12-28',
+      allowedLanguages: langs,
+      starterCode: {
+        python: '# Write your Python 3 solution reading from stdin\nimport sys\n\n',
+        javascript: "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n",
+        c: '#include <stdio.h>\n\nint main() {\n    return 0;\n}\n',
+        cpp: '#include <iostream>\nusing namespace std;\n\nint main() {\n    return 0;\n}\n',
+        java: 'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n    }\n}\n',
+      },
+      weights: { w1Test: w1, w2Originality: w2, w3PeerReview: w3 },
+      plagiarismThreshold: threshold,
+      testCases: validTests,
+      createdBy: req.authUser!.sub,
+      createdAt: new Date().toISOString(),
+    };
+
+    const db = store.getSnapshot();
+    db.assignments.push(newAssignment);
+    store.persist();
+    res.status(201).json({ assignment: newAssignment });
+  });
+
+  app.put('/api/assignments/:id', requireAuth, requireRole('INSTRUCTOR', 'ADMIN'), (req, res) => {
+    const db = store.getSnapshot();
+    const assignment = db.assignments.find((a) => a.id === req.params.id);
+    if (!assignment) {
+      res.status(404).json({ error: 'Assignment not found.' });
+      return;
+    }
+
+    const { plagiarismThreshold, weights, testCases } = req.body as {
