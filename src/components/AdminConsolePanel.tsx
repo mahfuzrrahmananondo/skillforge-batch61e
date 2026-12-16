@@ -102,3 +102,55 @@ export function AdminConsolePanel({ token, onDataReset }: AdminConsolePanelProps
           <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4">
             <div className="text-xs font-medium text-indigo-700">Lab Assignments</div>
             <div className="font-display text-2xl font-bold text-indigo-950 tabular-nums mt-1">
+              {stats.totalAssignments}
+            </div>
+          </div>
+          <div className="bg-teal-50/70 border border-teal-200 rounded-xl p-4">
+            <div className="text-xs font-medium text-teal-700">Code Submissions</div>
+            <div className="font-display text-2xl font-bold text-teal-950 tabular-nums mt-1">
+              {stats.totalSubmissions}
+            </div>
+          </div>
+          <div className="bg-rose-50/70 border border-rose-200 rounded-xl p-4">
+            <div className="text-xs font-medium text-rose-700">Flagged AST Pairs</div>
+            <div className="font-display text-2xl font-bold text-rose-800 tabular-nums mt-1">
+              {stats.flaggedPairs}
+            </div>
+          </div>
+          <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
+            <div className="text-xs font-medium text-amber-700">Peer Reviews Done</div>
+            <div className="font-display text-2xl font-bold text-amber-950 tabular-nums mt-1">
+              {stats.completedReviews} / {stats.totalReviews}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="px-4 py-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl"
+        >
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="px-4 py-3 text-sm text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-xl">
+          {notice}
+        </div>
+      )}
+
+      <div className="grid lg:grid-cols-12 gap-6 items-start">
+        {/* User Provisioning Form */}
+        <form
+          onSubmit={handleProvision}
+          className="lg:col-span-4 bg-white border border-amber-200/80 rounded-xl overflow-hidden"
+        >
+          <div className="h-1 bg-gradient-to-r from-amber-500 to-indigo-600" />
+          <div className="p-5 space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
+              <UserPlus className="w-4 h-4 text-indigo-700" />
+              <h3 className="font-display text-sm font-bold text-slate-900">
+                Provision Batch User
+              </h3>
+            </div>
