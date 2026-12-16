@@ -208,3 +208,108 @@ export default function App() {
                 {item.id === 'peer-reviews' && pendingReviewCount > 0 && (
                   <span className="font-mono text-xs font-bold text-teal-200 tabular-nums">
                     {pendingReviewCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* User Profile Footer */}
+        <div className="p-4 border-t border-slate-800/80 bg-slate-950/30 space-y-3">
+          <div>
+            <div className="text-sm font-semibold text-white truncate">{user.name}</div>
+            <div className="text-xs text-slate-300 mt-0.5 truncate">
+              <span className={`font-medium ${roleAccentText}`}>
+                {user.role.charAt(0) + user.role.slice(1).toLowerCase()}
+              </span>{' '}
+              · <span className="font-mono tabular-nums">{user.studentId}</span>
+            </div>
+            <div className="text-xs text-slate-400 truncate">{user.batch}</div>
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-200 bg-white/10 hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/50"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative w-64 max-w-[80vw] bg-gradient-to-b from-slate-900 to-indigo-950 text-slate-100 flex flex-col z-50">
+            <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+              <span className="font-display text-lg font-extrabold bg-gradient-to-r from-sky-400 to-teal-300 bg-clip-text text-transparent">
+                SkillForge
+              </span>
+              <button
+                type="button"
+                aria-label="Close navigation"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 text-slate-300 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <nav className="flex-1 p-4 space-y-1.5">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveView(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-2 ${
+                      active
+                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white'
+                        : 'text-slate-300'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Icon className={`w-4 h-4 ${active ? 'text-white' : item.iconColor}`} />
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+            <div className="p-4 border-t border-slate-800 space-y-3">
+              <div className="text-xs text-slate-300">
+                <div className="font-semibold text-white">{user.name}</div>
+                <div className="font-mono">{user.studentId}</div>
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-white bg-white/10 rounded-lg"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="h-1 w-full bg-gradient-to-r from-sky-500 via-indigo-600 to-teal-500" />
+        <header className="h-15 bg-white/95 backdrop-blur border-b border-slate-200 px-6 flex items-center justify-between gap-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              aria-label="Open navigation"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900"
