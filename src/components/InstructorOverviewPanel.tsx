@@ -403,3 +403,103 @@ export function InstructorOverviewPanel({
                       </td>
                       <td className="py-2.5 px-4">
                         {s.active ? (
+                          <span className="text-emerald-700 font-semibold">ACTIVE</span>
+                        ) : (
+                          <span className="text-slate-400 font-semibold">SUSPENDED</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStudent(s)}
+                          className="text-violet-700 hover:underline font-medium cursor-pointer"
+                        >
+                          {s.active ? 'Suspend' : 'Activate'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Live Submissions Feed & Source Code Inspector */}
+      {data && data.recentSubmissions.length > 0 && (
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-sky-50/70 to-slate-50 flex items-center gap-2">
+              <Code2 className="w-4 h-4 text-sky-700" />
+              <h3 className="font-display text-sm font-semibold text-slate-900">
+                Recent Student Submissions
+              </h3>
+            </div>
+            <div className="divide-y divide-slate-200 max-h-[380px] overflow-y-auto">
+              {data.recentSubmissions.map((sub) => {
+                const selected = sub.id === inspectedSubId;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setInspectedSubId(sub.id)}
+                    className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                      selected ? 'bg-sky-50' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-900 truncate">
+                        {sub.studentName}{' '}
+                        <span className="font-mono text-slate-500">({sub.universityId})</span>
+                      </div>
+                      <div className="text-[11px] text-slate-600 mt-0.5 truncate">
+                        {sub.assignmentCode} · {sub.language.toUpperCase()} · {sub.anonymizedAlias}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-xs font-bold text-indigo-700 tabular-nums">
+                        {sub.functionalScore}%
+                      </span>
+                      <Eye className="w-3.5 h-3.5 text-sky-600" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            {inspectedSubmission ? (
+              <div>
+                <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-bold text-slate-900">
+                      {inspectedSubmission.studentName} · {inspectedSubmission.assignmentCode}
+                    </div>
+                    <div className="text-xs text-slate-500 font-mono tabular-nums">
+                      {inspectedSubmission.language.toUpperCase()} · Passed{' '}
+                      {inspectedSubmission.passedCount}/{inspectedSubmission.totalCount} · Avg{' '}
+                      {inspectedSubmission.avgRuntimeMs} ms ·{' '}
+                      {inspectedSubmission.normalizedAstTokens.length} AST tokens
+                    </div>
+                  </div>
+                  <span className="font-mono text-xs font-semibold text-teal-700">
+                    {inspectedSubmission.anonymizedAlias}
+                  </span>
+                </div>
+                <pre className="p-4 bg-slate-950 text-slate-100 font-mono text-[12px] leading-5 overflow-x-auto max-h-[340px] overflow-y-auto whitespace-pre">
+                  {inspectedSubmission.sourceCode}
+                </pre>
+              </div>
+            ) : (
+              <div className="p-10 text-center text-sm text-slate-500">
+                Select a submission to inspect source code.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
