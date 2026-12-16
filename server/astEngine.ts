@@ -93,3 +93,18 @@ export function tokenizeNormalizedAst(sourceCode: string, language: Language): s
     // Skip whitespace
     if (/\s/.test(ch)) {
       i++;
+      continue;
+    }
+
+    // String literals
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const quote = ch;
+      i++;
+      while (i < cleaned.length && cleaned[i] !== quote) {
+        if (cleaned[i] === '\\') i++;
+        i++;
+      }
+      i++;
+      rawTokens.push('LIT_STR');
+      continue;
+    }
