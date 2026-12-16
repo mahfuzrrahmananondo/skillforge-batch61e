@@ -141,3 +141,19 @@ export function tokenizeNormalizedAst(sourceCode: string, language: Language): s
         if (cleaned[look] === '(') {
           rawTokens.push('ID_CALL');
         } else if (cleaned[look] === '=' && cleaned[look + 1] !== '=') {
+          rawTokens.push('ID_TARGET');
+        } else {
+          rawTokens.push('ID_REF');
+        }
+      }
+      continue;
+    }
+
+    // Multi-char operators
+    const twoChar = cleaned.slice(i, i + 2);
+    const threeChar = cleaned.slice(i, i + 3);
+    if (threeChar === '===' || threeChar === '!==') {
+      rawTokens.push('OP_COMP');
+      i += 3;
+      continue;
+    }
