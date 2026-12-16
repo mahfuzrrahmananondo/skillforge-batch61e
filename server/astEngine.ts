@@ -157,3 +157,19 @@ export function tokenizeNormalizedAst(sourceCode: string, language: Language): s
       i += 3;
       continue;
     }
+    if (['==', '!=', '<=', '>='].includes(twoChar)) {
+      rawTokens.push('OP_COMP');
+      i += 2;
+      continue;
+    }
+    if (['&&', '||'].includes(twoChar)) {
+      rawTokens.push('OP_LOGIC');
+      i += 2;
+      continue;
+    }
+    if (['++', '--', '+=', '-=', '*=', '/='].includes(twoChar)) {
+      rawTokens.push('OP_COMPOUND_ASSIGN');
+      i += 2;
+      continue;
+    }
+    if (twoChar === '->' || twoChar === '=>') {
