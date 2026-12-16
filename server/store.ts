@@ -228,3 +228,118 @@ find_pair()`;
   // Renamed variables + added decoy comments from Mahfuzur's code -> structurally identical AST (>85% similarity!)
   const nadiaRenamedCode = `# Student implementation for Two Sum
 import sys
+
+def compute_indices():
+    # Read stdin tokens
+    tokens = sys.stdin.read().strip().split()
+    if not tokens:
+        return
+    length = int(tokens[0])
+    desired = int(tokens[1])
+    values = [int(item) for item in tokens[2:2+length]]
+    visited = {}
+    for cursor, element in enumerate(values):
+        remainder = desired - element
+        if remainder in visited:
+            print(visited[remainder], cursor)
+            return
+        visited[element] = cursor
+    print(-1)
+
+compute_indices()`;
+
+  const suchitaCode = `const fs = require('fs');
+
+function locatePair(nums, target) {
+  const indexMap = new Map();
+  for (let i = 0; i < nums.length; i += 1) {
+    const partner = target - nums[i];
+    if (indexMap.has(partner)) {
+      return [indexMap.get(partner), i];
+    }
+    indexMap.set(nums[i], i);
+  }
+  return null;
+}
+
+const input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);
+if (input.length >= 2) {
+  const n = input[0];
+  const target = input[1];
+  const res = locatePair(input.slice(2, 2 + n), target);
+  console.log(res ? res[0] + ' ' + res[1] : '-1');
+}`;
+
+  const rahimCode = `#include <iostream>
+#include <unordered_map>
+#include <vector>
+using namespace std;
+
+int main() {
+    int n, target;
+    if (!(cin >> n >> target)) return 0;
+    vector<int> a(n);
+    for (int i = 0; i < n; i++) cin >> a[i];
+    unordered_map<int, int> mp;
+    for (int i = 0; i < n; i++) {
+        int rem = target - a[i];
+        if (mp.find(rem) != mp.end()) {
+            cout << mp[rem] << " " << i << "\\n";
+            return 0;
+        }
+        mp[a[i]] = i;
+    }
+    cout << -1 << "\\n";
+    return 0;
+}`;
+
+  const sunitCode = `#include <stdio.h>
+
+int main() {
+    int n, target;
+    if (scanf("%d %d", &n, &target) != 2) return 0;
+    int arr[1024];
+    for (int i = 0; i < n; i++) {
+        scanf("%d", &arr[i]);
+    }
+    for (int left = 0; left < n; left++) {
+        for (int right = left + 1; right < n; right++) {
+            if (arr[left] + arr[right] == target) {
+                printf("%d %d\\n", left, right);
+                return 0;
+            }
+        }
+    }
+    printf("-1\\n");
+    return 0;
+}`;
+
+  // Fahim wrote a two-pointer sorted-index solution in Python (different AST structure)
+  const fahimCode = `import sys
+
+def two_sum_sorted():
+    parts = list(map(int, sys.stdin.read().split()))
+    if len(parts) < 2:
+        return
+    n = parts[0]
+    target = parts[1]
+    indexed = sorted((val, idx) for idx, val in enumerate(parts[2:2+n]))
+    lo = 0
+    hi = len(indexed) - 1
+    while lo < hi:
+        total = indexed[lo][0] + indexed[hi][0]
+        if total == target:
+            a, b = sorted([indexed[lo][1], indexed[hi][1]])
+            print(f"{a} {b}")
+            return
+        elif total < target:
+            lo += 1
+        else:
+            hi -= 1
+    print(-1)
+
+two_sum_sorted()`;
+
+  const rawSubs: Array<{
+    id: string;
+    studentId: string;
