@@ -48,3 +48,27 @@ function base64UrlDecode(input: string): string {
 
 export function signJwtToken(user: Pick<User, 'id' | 'role' | 'email'>): string {
   const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const payload: TokenPayload = {
+    sub: user.id,
+    role: user.role,
+    email: user.email,
+    exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
+  };
+  const body = base64UrlEncode(JSON.stringify(payload));
+  const signature = base64UrlEncode(
+    crypto.createHmac('sha256', TOKEN_SECRET).update(`${header}.${body}`).digest()
+  );
+  return `${header}.${body}.${signature}`;
+}
+
+export function verifyJwtToken(token: string): TokenPayload | null {
+  const segments = token.split('.');
+  if (segments.length !== 3) return null;
+  const [header, body, sig] = segments;
+
+  const expectedSig = base64UrlEncode(
+    crypto.createHmac('sha256', TOKEN_SECRET).update(`${header}.${body}`).digest()
+  );
+
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
