@@ -785,3 +785,200 @@ async function startServer() {
           plagiarismThreshold: assignment.plagiarismThreshold,
         },
         entries: allEntries,
+      });
+      return;
+    }
+
+    // Student only sees their own gradebook entry + anonymized peer feedback received
+    const myEntry = allEntries.find((e) => e.studentId === req.authUser!.sub) ?? null;
+    const receivedFeedback = db.peerReviews
+      .filter(
+        (pr) =>
+          pr.assignmentId === assignmentId &&
+          pr.authorId === req.authUser!.sub &&
+          pr.status === 'COMPLETED'
+      )
+      .map((pr, index) => ({
+        id: pr.id,
+        reviewerLabel: `Anonymous Peer Reviewer #${index + 1}`,
+        rubric: pr.rubric,
+        averageScore: pr.averageScore,
+        feedback: pr.feedback,
+        completedAt: pr.completedAt,
+      }));
+
+    res.json({
+      assignment: {
+        id: assignment.id,
+        code: assignment.code,
+        title: assignment.title,
+        weights: assignment.weights,
+        plagiarismThreshold: assignment.plagiarismThreshold,
+      },
+      myEntry,
+      receivedFeedback,
+    });
+  });
+
+  app.get(
+    '/api/assignments/:id/gradebook/export',
+    requireAuth,
+    requireRole('INSTRUCTOR', 'ADMIN'),
+    (req, res) => {
+      const db = store.getSnapshot();
+      const assignmentId = String(req.params.id);
+      const assignment = db.assignments.find((a) => a.id === assignmentId);
+      if (!assignment) {
+        res.status(404).json({ error: 'Assignment not found.' });
+        return;
+      }
+
+      const entries = store.computeGradebookForAssignment(assignmentId);
+      const escapeCsv = (val: string | number | null) => {
+        const str = val === null ? '' : String(val);
+        if (/[,"\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
+        return str;
+      };
+
+      const header = [
+        'Student ID',
+        'Student Name',
+        'Language',
+        'Functional Test Score (%)',
+        'Max AST Similarity (%)',
+        'Plagiarism Flagged',
+        'Peer Review Avg',
+        'Reviews Received',
+        'Composite Final Grade',
+      ].join(',');
+
+      const rows = entries.map((e) =>
+        [
+          escapeCsv(e.universityId),
+          escapeCsv(e.studentName),
+          escapeCsv(e.language ?? 'Not Submitted'),
+          escapeCsv(e.functionalScore),
+          escapeCsv(e.maxPlagiarismIndex),
+          escapeCsv(e.isPlagiarismFlagged ? 'FLAGGED (>70%)' : 'CLEAN'),
+          escapeCsv(e.peerReviewAverage ?? 'Pending'),
+          escapeCsv(e.completedReviewsReceived),
+          escapeCsv(e.compositeGrade),
+        ].join(',')
+      );
+
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${assignment.code}_gradebook.csv"`);
+      res.send([header, ...rows].join('\n'));
+    }
+  );
+
+  // ---------------------------------------------------------------------------
+  // Instructor Console & Student Roster Management Routes
+  // ---------------------------------------------------------------------------
+  app.get(
+    '/api/instructor/overview',
+    requireAuth,
+    requireRole('INSTRUCTOR', 'ADMIN'),
+    (_req, res) => {
+      const db = store.getSnapshot();
+      const studentUsers = db.users.filter((u) => u.role === 'STUDENT');
+
+      const students = studentUsers.map((u) => {
+        const subs = db.submissions.filter((s) => s.studentId === u.id);
+        const avgFunctionalScore =
+          subs.length > 0
+            ? Math.round(
+                (subs.reduce((acc, s) => acc + s.functionalScore, 0) / subs.length) * 10
+              ) / 10
+            : null;
+        const flaggedCount = db.similarityPairs.filter(
+          (p) => p.flagged && (p.studentAId === u.id || p.studentBId === u.id)
+        ).length;
+
+        return {
+          ...sanitizeUser(u),
+          submissionCount: subs.length,
+          avgFunctionalScore,
+          flaggedCount,
+        };
+      });
+
+      const recentSubmissions = [...db.submissions]
+        .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
+        .slice(0, 10)
+        .map((sub) => {
+          const author = db.users.find((u) => u.id === sub.studentId);
+          const asg = db.assignments.find((a) => a.id === sub.assignmentId);
+          return {
+            ...sub,
+            studentName: author?.name ?? 'Unknown Student',
+            universityId: author?.studentId ?? '-',
+            assignmentCode: asg?.code ?? '',
+            assignmentTitle: asg?.title ?? '',
+          };
+        });
+
+      res.json({
+        stats: {
+          enrolledStudents: studentUsers.length,
+          totalAssignments: db.assignments.length,
+          totalSubmissions: db.submissions.length,
+          flaggedPairs: db.similarityPairs.filter((p) => p.flagged).length,
+          completedReviews: db.peerReviews.filter((pr) => pr.status === 'COMPLETED').length,
+          totalReviews: db.peerReviews.length,
+        },
+        students,
+        recentSubmissions,
+      });
+    }
+  );
+
+  app.post(
+    '/api/instructor/students',
+    requireAuth,
+    requireRole('INSTRUCTOR', 'ADMIN'),
+    (req, res) => {
+      const { name, studentId, email, batch, password } = req.body as {
+        name?: string;
+        studentId?: string;
+        email?: string;
+        batch?: string;
+        password?: string;
+      };
+
+      if (!name?.trim() || !studentId?.trim() || !email?.trim()) {
+        res.status(400).json({ error: 'Student name, university ID, and email are required.' });
+        return;
+      }
+
+      const db = store.getSnapshot();
+      const normalizedEmail = email.trim().toLowerCase();
+      if (db.users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+        res.status(409).json({ error: 'A user with this email already exists.' });
+        return;
+      }
+
+      const newStudent = {
+        id: `usr_${crypto.randomUUID().slice(0, 8)}`,
+        name: name.trim(),
+        studentId: studentId.trim(),
+        email: normalizedEmail,
+        role: 'STUDENT' as Role,
+        batch: batch?.trim() || 'Batch 61[E]',
+        active: true,
+        passwordHash: password && password.length >= 6 ? hashPassword(password) : '',
+        createdAt: new Date().toISOString(),
+      };
+
+      db.users.push(newStudent);
+      store.persist();
+      res.status(201).json({
+        student: {
+          ...sanitizeUser(newStudent),
+          submissionCount: 0,
+          avgFunctionalScore: null,
+          flaggedCount: 0,
+        },
+      });
+    }
+  );
