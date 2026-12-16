@@ -125,3 +125,19 @@ export function tokenizeNormalizedAst(sourceCode: string, language: Language): s
         word += cleaned[i];
         i++;
       }
+
+      if (word === 'MOD_INCLUDE') {
+        rawTokens.push('MOD_INCLUDE');
+        continue;
+      }
+
+      const lower = word.toLowerCase();
+      if (KEYWORDS.has(lower)) {
+        rawTokens.push(KEYWORD_TOKEN_MAP[lower] ?? `KW_${lower.toUpperCase()}`);
+      } else {
+        // Look ahead to see if this identifier is followed by '(' (function call/declaration)
+        let look = i;
+        while (look < cleaned.length && /\s/.test(cleaned[look])) look++;
+        if (cleaned[look] === '(') {
+          rawTokens.push('ID_CALL');
+        } else if (cleaned[look] === '=' && cleaned[look + 1] !== '=') {
