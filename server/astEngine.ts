@@ -108,3 +108,20 @@ export function tokenizeNormalizedAst(sourceCode: string, language: Language): s
       rawTokens.push('LIT_STR');
       continue;
     }
+
+    // Numeric literals
+    if (/[0-9]/.test(ch)) {
+      while (i < cleaned.length && /[0-9._xXa-fA-F]/.test(cleaned[i])) {
+        i++;
+      }
+      rawTokens.push('LIT_NUM');
+      continue;
+    }
+
+    // Identifiers and keywords
+    if (/[A-Za-z_$]/.test(ch)) {
+      let word = '';
+      while (i < cleaned.length && /[A-Za-z0-9_$]/.test(cleaned[i])) {
+        word += cleaned[i];
+        i++;
+      }
