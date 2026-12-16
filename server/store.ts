@@ -343,3 +343,118 @@ two_sum_sorted()`;
   const rawSubs: Array<{
     id: string;
     studentId: string;
+    alias: string;
+    language: Language;
+    code: string;
+    score: number;
+    passed: number;
+    runtime: number;
+  }> = [
+    { id: 'sub_l01_mahfuzur', studentId: 'usr_mahfuzur', alias: 'ANON-4A92', language: 'python', code: mahfuzurCode, score: 100, passed: 5, runtime: 19 },
+    { id: 'sub_l01_suchita', studentId: 'usr_suchita', alias: 'ANON-7C18', language: 'javascript', code: suchitaCode, score: 100, passed: 5, runtime: 24 },
+    { id: 'sub_l01_rahim', studentId: 'usr_rahim', alias: 'ANON-2F64', language: 'cpp', code: rahimCode, score: 100, passed: 5, runtime: 6 },
+    { id: 'sub_l01_sunit', studentId: 'usr_sunit', alias: 'ANON-9D03', language: 'c', code: sunitCode, score: 100, passed: 5, runtime: 4 },
+    { id: 'sub_l01_fahim', studentId: 'usr_fahim', alias: 'ANON-5E81', language: 'python', code: fahimCode, score: 100, passed: 5, runtime: 21 },
+    { id: 'sub_l01_nadia', studentId: 'usr_nadia', alias: 'ANON-8B35', language: 'python', code: nadiaRenamedCode, score: 100, passed: 5, runtime: 20 },
+  ];
+
+  const submissions: Submission[] = rawSubs.map((s, idx) => ({
+    id: s.id,
+    assignmentId: 'asg_two_sum',
+    studentId: s.studentId,
+    anonymizedAlias: s.alias,
+    language: s.language,
+    sourceCode: s.code,
+    functionalScore: s.score,
+    passedCount: s.passed,
+    totalCount: 5,
+    avgRuntimeMs: s.runtime,
+    executionStatus: 'PASSED',
+    executionResults: [
+      { testCaseId: 'tc_ts_1', label: 'Public Sample 1 (Standard Pair)', isHidden: false, verdict: 'PASS', durationMs: s.runtime, inputPreview: '4 9\n2 7 11 15', expectedOutput: '0 1', actualOutput: '0 1' },
+      { testCaseId: 'tc_ts_2', label: 'Public Sample 2 (Middle Pair)', isHidden: false, verdict: 'PASS', durationMs: s.runtime, inputPreview: '3 6\n3 2 4', expectedOutput: '1 2', actualOutput: '1 2' },
+      { testCaseId: 'tc_ts_3', label: 'Public Sample 3 (No Solution)', isHidden: false, verdict: 'PASS', durationMs: s.runtime, inputPreview: '3 10\n1 2 3', expectedOutput: '-1', actualOutput: '-1' },
+      { testCaseId: 'tc_ts_4', label: 'Hidden Duplicate Values', isHidden: true, verdict: 'PASS', durationMs: s.runtime },
+      { testCaseId: 'tc_ts_5', label: 'Hidden Negative Values', isHidden: true, verdict: 'PASS', durationMs: s.runtime },
+    ],
+    normalizedAstTokens: tokenizeNormalizedAst(s.code, s.language),
+    submittedAt: new Date(Date.now() - (6 - idx) * 3600_000).toISOString(),
+  }));
+
+  // Compute initial AST pairwise similarity pairs for Lab 01
+  const similarityPairs: SimilarityPair[] = [];
+  for (let i = 0; i < submissions.length; i++) {
+    for (let j = i + 1; j < submissions.length; j++) {
+      const a = submissions[i];
+      const b = submissions[j];
+      const cmp = computeAstJaccardSimilarity(a.normalizedAstTokens, b.normalizedAstTokens);
+      similarityPairs.push({
+        id: `sim_${a.id}_${b.id}`,
+        assignmentId: 'asg_two_sum',
+        submissionAId: a.id,
+        submissionBId: b.id,
+        studentAId: a.studentId,
+        studentBId: b.studentId,
+        similarityPercent: cmp.similarityPercent,
+        intersectionCount: cmp.intersectionCount,
+        unionCount: cmp.unionCount,
+        flagged: cmp.similarityPercent > 70,
+        sharedPatterns: cmp.sharedPatterns,
+        analyzedAt: now,
+      });
+    }
+  }
+
+  // Generate double-blind peer routes for Lab 01 and mark a realistic mix of completed & pending reviews
+  const peerReviews = generateDoubleBlindPeerRoutes('asg_two_sum', submissions);
+  peerReviews.forEach((pr, idx) => {
+    // Keep Mahfuzur's 2 assigned peer reviews PENDING so the student evaluator can complete them live!
+    // Complete most other peer reviews so gradebook averages are populated out of the box.
+    if (pr.reviewerId !== 'usr_mahfuzur' && idx % 3 !== 0) {
+      const po2 = 86 + (idx % 10);
+      const po3 = 84 + ((idx * 3) % 12);
+      const po10 = 88 + ((idx * 2) % 9);
+      const avg = Math.round(((po2 + po3 + po10) / 3) * 10) / 10;
+      pr.status = 'COMPLETED';
+      pr.rubric = { po2ProblemAnalysis: po2, po3DesignStructure: po3, po10Communication: po10 };
+      pr.averageScore = avg;
+      pr.feedback =
+        'Clean linear-time or deterministic lookup logic with proper early termination on match. Boundary case handling for negative numbers and missing pairs is verified.';
+      pr.completedAt = now;
+    }
+  });
+
+  return {
+    users,
+    assignments,
+    submissions,
+    similarityPairs,
+    peerReviews,
+    adminClaimedHash: null,
+  };
+}
+
+class StoreManager {
+  private db: SkillForgeDatabase;
+
+  constructor() {
+    this.db = this.loadOrSeed();
+  }
+
+  private loadOrSeed(): SkillForgeDatabase {
+    try {
+      if (fs.existsSync(DB_FILE)) {
+        const raw = fs.readFileSync(DB_FILE, 'utf8');
+        const parsed = JSON.parse(raw) as SkillForgeDatabase;
+        if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.assignments)) {
+          const invAsg = parsed.assignments.find((a) => a.id === 'asg_inversions');
+          if (invAsg && !invAsg.allowedLanguages.includes('java')) {
+            invAsg.allowedLanguages.push('java');
+            if (!invAsg.starterCode.java) {
+              invAsg.starterCode.java = `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        long inv = 0;\n        for (int i = 0; i < n; i++) {\n            for (int j = i + 1; j < n; j++) {\n                if (a[i] > a[j]) inv++;\n            }\n        }\n        System.out.println(inv);\n    }\n}\n`;
+            }
+            this.save(parsed);
+          }
+          return parsed;
+        }
+      }
