@@ -392,3 +392,199 @@ async function startServer() {
     }
 
     const { plagiarismThreshold, weights, testCases } = req.body as {
+      plagiarismThreshold?: number;
+      weights?: { w1Test: number; w2Originality: number; w3PeerReview: number };
+      testCases?: TestCase[];
+    };
+
+    if (typeof plagiarismThreshold === 'number' && plagiarismThreshold >= 10 && plagiarismThreshold <= 100) {
+      assignment.plagiarismThreshold = plagiarismThreshold;
+    }
+    if (weights) {
+      const sum = weights.w1Test + weights.w2Originality + weights.w3PeerReview;
+      if (Math.abs(sum - 1) <= 0.02 && weights.w1Test >= 0 && weights.w2Originality >= 0 && weights.w3PeerReview >= 0) {
+        assignment.weights = weights;
+      }
+    }
+    if (Array.isArray(testCases) && testCases.length > 0) {
+      assignment.testCases = testCases.map((tc) => ({
+        id: tc.id || `tc_${crypto.randomUUID().slice(0, 8)}`,
+        label: tc.label.trim(),
+        input: tc.input,
+        expectedOutput: tc.expectedOutput,
+        isHidden: Boolean(tc.isHidden),
+      }));
+    }
+
+    recomputeAssignmentSimilarity(assignment);
+    store.persist();
+    res.json({ assignment });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Isolated Code Execution Runner & Submission Routes
+  // ---------------------------------------------------------------------------
+  app.post('/api/submissions/run', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const { assignmentId, language, sourceCode } = req.body as {
+      assignmentId?: string;
+      language?: Language;
+      sourceCode?: string;
+    };
+
+    if (!assignmentId || !isValidLanguage(language) || typeof sourceCode !== 'string' || !sourceCode.trim()) {
+      res.status(400).json({ error: 'assignmentId, valid language, and non-empty sourceCode are required.' });
+      return;
+    }
+
+    const db = store.getSnapshot();
+    const assignment = db.assignments.find((a) => a.id === assignmentId);
+    if (!assignment) {
+      res.status(404).json({ error: 'Assignment not found.' });
+      return;
+    }
+
+    const publicTests = assignment.testCases.filter((tc) => !tc.isHidden);
+    const summary = await executeSubmissionAgainstSuite(
+      language,
+      sourceCode,
+      publicTests.length > 0 ? publicTests : assignment.testCases.slice(0, 1)
+    );
+    const astTokens = tokenizeNormalizedAst(sourceCode, language);
+
+    res.json({
+      dryRun: true,
+      summary,
+      astTokenCount: astTokens.length,
+      astPreview: astTokens.slice(0, 36),
+    });
+  });
+
+  app.post('/api/submissions', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const { assignmentId, language, sourceCode } = req.body as {
+      assignmentId?: string;
+      language?: Language;
+      sourceCode?: string;
+    };
+
+    if (!assignmentId || !isValidLanguage(language) || typeof sourceCode !== 'string' || !sourceCode.trim()) {
+      res.status(400).json({ error: 'assignmentId, valid language, and non-empty sourceCode are required.' });
+      return;
+    }
+
+    const db = store.getSnapshot();
+    const assignment = db.assignments.find((a) => a.id === assignmentId);
+    if (!assignment) {
+      res.status(404).json({ error: 'Assignment not found.' });
+      return;
+    }
+
+    if (!assignment.allowedLanguages.includes(language)) {
+      res.status(400).json({ error: `Language ${language} is not enabled for this assignment.` });
+      return;
+    }
+
+    const summary = await executeSubmissionAgainstSuite(language, sourceCode, assignment.testCases);
+    const normalizedAstTokens = tokenizeNormalizedAst(sourceCode, language);
+
+    const existingSub = db.submissions.find(
+      (s) => s.assignmentId === assignmentId && s.studentId === req.authUser!.sub
+    );
+    const anonymizedAlias =
+      existingSub?.anonymizedAlias ??
+      `ANON-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+    const submission: Submission = {
+      id: `sub_${crypto.randomUUID().slice(0, 8)}`,
+      assignmentId,
+      studentId: req.authUser!.sub,
+      anonymizedAlias,
+      language,
+      sourceCode,
+      functionalScore: summary.functionalScore,
+      passedCount: summary.passedCount,
+      totalCount: summary.totalCount,
+      avgRuntimeMs: summary.avgRuntimeMs,
+      executionStatus: summary.executionStatus,
+      executionResults: summary.results,
+      normalizedAstTokens,
+      submittedAt: new Date().toISOString(),
+    };
+
+    db.submissions.push(submission);
+    recomputeAssignmentSimilarity(assignment);
+    store.persist();
+
+    res.status(201).json({ submission });
+  });
+
+  app.get('/api/submissions/mine', requireAuth, (req: AuthenticatedRequest, res) => {
+    const db = store.getSnapshot();
+    const mine = db.submissions
+      .filter((s) => s.studentId === req.authUser!.sub)
+      .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+    res.json({ submissions: mine });
+  });
+
+  app.get(
+    '/api/assignments/:id/submissions',
+    requireAuth,
+    requireRole('INSTRUCTOR', 'ADMIN'),
+    (req, res) => {
+      const db = store.getSnapshot();
+      const latest = getLatestSubmissionsForAssignment(String(req.params.id)).map((sub) => {
+        const student = db.users.find((u) => u.id === sub.studentId);
+        return {
+          ...sub,
+          studentName: student?.name ?? 'Unknown Student',
+          universityId: student?.studentId ?? '-',
+        };
+      });
+      res.json({ submissions: latest });
+    }
+  );
+
+  // ---------------------------------------------------------------------------
+  // AST Structural Plagiarism Detection Matrix Routes
+  // ---------------------------------------------------------------------------
+  app.post(
+    '/api/assignments/:id/analyze-plagiarism',
+    requireAuth,
+    requireRole('INSTRUCTOR', 'ADMIN'),
+    (req, res) => {
+      const db = store.getSnapshot();
+      const assignment = db.assignments.find((a) => a.id === req.params.id);
+      if (!assignment) {
+        res.status(404).json({ error: 'Assignment not found.' });
+        return;
+      }
+      const pairs = recomputeAssignmentSimilarity(assignment);
+      res.json({
+        analyzedPairs: pairs.length,
+        flaggedCount: pairs.filter((p) => p.flagged).length,
+        threshold: assignment.plagiarismThreshold,
+      });
+    }
+  );
+
+  app.get(
+    '/api/assignments/:id/plagiarism',
+    requireAuth,
+    requireRole('INSTRUCTOR', 'ADMIN'),
+    (req, res) => {
+      const db = store.getSnapshot();
+      const assignmentId = String(req.params.id);
+      const assignment = db.assignments.find((a) => a.id === assignmentId);
+      if (!assignment) {
+        res.status(404).json({ error: 'Assignment not found.' });
+        return;
+      }
+
+      const latestSubs = getLatestSubmissionsForAssignment(assignmentId).map((sub) => {
+        const user = db.users.find((u) => u.id === sub.studentId);
+        return {
+          id: sub.id,
+          studentId: sub.studentId,
+          studentName: user?.name ?? 'Unknown',
+          universityId: user?.studentId ?? '-',
+          anonymizedAlias: sub.anonymizedAlias,
+          language: sub.language,
