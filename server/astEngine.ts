@@ -61,3 +61,20 @@ const KEYWORD_TOKEN_MAP: Record<string, string> = {
 
 function stripCommentsAndNormalize(code: string, language: Language): string {
   let cleaned = code.replace(/\r\n/g, '\n');
+
+  if (language === 'python') {
+    // Strip triple-quoted docstrings and # comments outside quotes
+    cleaned = cleaned.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, ' ');
+    cleaned = cleaned.replace(/#.*$/gm, ' ');
+  } else {
+    // Strip /* ... */ and // ... comments for C, C++, Java, JS
+    cleaned = cleaned.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    cleaned = cleaned.replace(/\/\/.*$/gm, ' ');
+    // Strip preprocessor includes/imports boilerplate lightly while keeping structure
+    cleaned = cleaned.replace(/^\s*#\s*include\s*<[^>]+>/gm, 'MOD_INCLUDE');
+  }
+
+  return cleaned;
+}
+
+/**
