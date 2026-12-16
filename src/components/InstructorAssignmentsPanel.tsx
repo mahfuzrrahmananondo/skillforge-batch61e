@@ -312,3 +312,106 @@ export function InstructorAssignmentsPanel({
                         }
                       />
                       Hidden Suite
+                    </label>
+                  </div>
+                  <div className="md:col-span-4">
+                    <textarea
+                      rows={2}
+                      value={tc.input}
+                      onChange={(e) =>
+                        setTestCases((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, input: e.target.value } : item
+                          )
+                        )
+                      }
+                      placeholder="stdin input"
+                      className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                  <div className="md:col-span-4">
+                    <textarea
+                      rows={2}
+                      required
+                      value={tc.expectedOutput}
+                      onChange={(e) =>
+                        setTestCases((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, expectedOutput: e.target.value } : item
+                          )
+                        )
+                      }
+                      placeholder="expected stdout"
+                      className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                  <div className="md:col-span-1 flex justify-end">
+                    {testCases.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label="Remove test case"
+                        onClick={() => removeTestCase(idx)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowCreator(false)}
+              className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-4 py-2 text-xs font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-lg cursor-pointer disabled:opacity-50"
+            >
+              {saving ? 'Publishing...' : 'Publish Assignment'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Existing Assignments List */}
+      <div className="space-y-4">
+        {assignments.map((a, idx) => {
+          const pubCount = a.testCases.filter((t) => !t.isHidden).length;
+          const hidCount = a.testCases.filter((t) => t.isHidden).length;
+          const stripe = cardTopStripes[idx % cardTopStripes.length];
+          return (
+            <div key={a.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className={`h-1 bg-gradient-to-r ${stripe}`} />
+              <div className="p-5 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-mono font-semibold text-indigo-700">
+                      {a.code} · {a.batch} · Due {a.dueDate}
+                    </div>
+                    <h3 className="font-display text-base font-bold text-slate-900">{a.title}</h3>
+                  </div>
+                  <div className="text-xs text-slate-700 font-mono tabular-nums">
+                    {pubCount} Public / {hidCount} Hidden · Threshold &gt;{a.plagiarismThreshold}%
+                  </div>
+                </div>
+                <p className="text-sm text-slate-700">{a.description}</p>
+                <div className="text-xs text-slate-500">
+                  Languages: {a.allowedLanguages.map((l) => l.toUpperCase()).join(', ')} · Weights:
+                  w₁={a.weights.w1Test}, w₂={a.weights.w2Originality}, w₃={a.weights.w3PeerReview}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
