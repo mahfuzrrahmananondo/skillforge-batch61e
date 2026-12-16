@@ -238,3 +238,83 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
                   runner, structural Abstract Syntax Tree similarity indexing, and anonymized
                   two-peer rubric routing connected directly to a weighted composite gradebook.
                 </p>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-5 pt-6 border-t border-indigo-200/60">
+                <div className="bg-white/80 backdrop-blur-sm border border-sky-200 rounded-xl p-4">
+                  <div className="font-display text-2xl font-bold text-sky-700 tabular-nums">
+                    5 Runtimes
+                  </div>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Isolated Python, Node.js, C, C++, and Java execution with timeout guards
+                  </p>
+                </div>
+                <div className="bg-white/80 backdrop-blur-sm border border-violet-200 rounded-xl p-4">
+                  <div className="font-display text-2xl font-bold text-violet-700 tabular-nums">
+                    &gt; 70% AST
+                  </div>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Structural token normalization catches renamed variables automatically
+                  </p>
+                </div>
+                <div className="bg-white/80 backdrop-blur-sm border border-teal-200 rounded-xl p-4">
+                  <div className="font-display text-2xl font-bold text-teal-700 tabular-nums">
+                    2 Peers / Sub
+                  </div>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Derangement routing strips author identity and prevents self-review
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Auth & Role Switcher Card */}
+            <div
+              id="workspace-access"
+              className="lg:col-span-5 bg-white border border-indigo-200/80 rounded-2xl shadow-sm overflow-hidden flex flex-col justify-between"
+            >
+              <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 via-indigo-600 to-teal-500" />
+              <div className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-4 mb-5">
+                    <h2 className="font-display text-lg font-bold text-slate-900">
+                      Workspace Access
+                    </h2>
+                    <span className="text-xs font-medium text-indigo-700">RBAC Session</span>
+                  </div>
+
+                  {/* Segmented Auth Tabs */}
+                  <div className="grid grid-cols-5 gap-1 p-1 bg-slate-100 rounded-lg mb-6">
+                    {(
+                      [
+                        { id: 'demo', label: 'Demo' },
+                        { id: 'login', label: 'Sign In' },
+                        { id: 'register', label: 'Sign Up' },
+                        { id: 'instructor', label: 'Instructor' },
+                        { id: 'admin', label: 'Admin' },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(tab.id);
+                          setError(null);
+                        }}
+                        className={`py-2 px-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap truncate cursor-pointer ${
+                          activeTab === tab.id
+                            ? 'bg-indigo-600 text-white shadow-sm'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {error && (
+                    <div
+                      role="alert"
+                      className="mb-4 px-3.5 py-2.5 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg"
+                    >
+                      {error}
