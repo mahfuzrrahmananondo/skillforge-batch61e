@@ -617,3 +617,208 @@ export async function executeViaRemoteSandbox(
       passedCount: 0,
       totalCount: testCases.length,
       avgRuntimeMs: 0,
+      executionStatus: 'ERROR',
+    };
+  }
+}
+
+export async function executeSubmissionAgainstSuite(
+  language: Language,
+  sourceCode: string,
+  testCases: TestCase[]
+): Promise<ExecutionSummary> {
+  if (testCases.length === 0) {
+    return {
+      results: [],
+      functionalScore: 0,
+      passedCount: 0,
+      totalCount: 0,
+      avgRuntimeMs: 0,
+      executionStatus: 'ERROR',
+    };
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skillforge-exec-'));
+
+  try {
+    let runCmd = '';
+    let runArgs: string[] = [];
+    let caseTimeoutMs = EXECUTION_TIMEOUT_MS;
+
+    if (language === 'python') {
+      const filePath = path.join(tmpDir, 'solution.py');
+      fs.writeFileSync(filePath, sourceCode, 'utf8');
+      runCmd = 'python3';
+      runArgs = ['-I', filePath];
+    } else if (language === 'javascript') {
+      const usesEsm = isJavaScriptEsm(sourceCode);
+      const filePath = path.join(tmpDir, usesEsm ? 'solution.mjs' : 'solution.cjs');
+      fs.writeFileSync(filePath, sourceCode, 'utf8');
+      runCmd = process.execPath;
+      runArgs = ['--max-old-space-size=128', filePath];
+    } else if (language === 'c' || language === 'cpp') {
+      const ext = language === 'c' ? 'c' : 'cpp';
+      const compiler = language === 'c' ? 'gcc' : 'g++';
+      const srcPath = path.join(tmpDir, `solution.${ext}`);
+      const binPath = path.join(tmpDir, 'solution');
+      fs.writeFileSync(srcPath, sourceCode, 'utf8');
+
+      const compileRes = await runSubprocess(
+        compiler,
+        language === 'cpp'
+          ? ['-O2', '-std=c++17', srcPath, '-o', binPath]
+          : ['-O2', '-std=c11', srcPath, '-o', binPath, '-lm'],
+        tmpDir,
+        '',
+        COMPILE_TIMEOUT_MS
+      );
+
+      if (compileRes.spawnErrorCode === 'ENOENT') {
+        return await executeViaRemoteSandbox(language, sourceCode, testCases);
+      }
+
+      if (compileRes.timedOut || compileRes.code !== 0) {
+        const compileErrorMsg = compileRes.timedOut
+          ? `Compilation exceeded ${COMPILE_TIMEOUT_MS}ms limit.`
+          : (compileRes.stderr || 'Compilation failed with non-zero exit code.').trim();
+        const results: ExecutionCaseResult[] = testCases.map((tc) => ({
+          testCaseId: tc.id,
+          label: tc.label,
+          isHidden: tc.isHidden,
+          verdict: 'COMPILE_ERROR',
+          durationMs: compileRes.durationMs,
+          errorMessage: compileErrorMsg,
+        }));
+        return {
+          results,
+          functionalScore: 0,
+          passedCount: 0,
+          totalCount: testCases.length,
+          avgRuntimeMs: compileRes.durationMs,
+          executionStatus: 'ERROR',
+        };
+      }
+
+      runCmd = binPath;
+      runArgs = [];
+    } else if (language === 'java') {
+      const { packageName, className } = detectJavaTarget(sourceCode);
+      const srcPath = path.join(tmpDir, `${className}.java`);
+      fs.writeFileSync(srcPath, sourceCode, 'utf8');
+
+      const compileRes = await runSubprocess(
+        'javac',
+        ['-encoding', 'UTF-8', '-d', tmpDir, srcPath],
+        tmpDir,
+        '',
+        COMPILE_TIMEOUT_MS
+      );
+
+      if (compileRes.spawnErrorCode === 'ENOENT') {
+        return await executeViaRemoteSandbox(language, sourceCode, testCases);
+      }
+
+      if (compileRes.timedOut || compileRes.code !== 0) {
+        const compileErrorMsg = compileRes.timedOut
+          ? `Java compilation exceeded ${COMPILE_TIMEOUT_MS}ms limit.`
+          : (compileRes.stderr || 'Java compilation failed with non-zero exit code.').trim();
+        const results: ExecutionCaseResult[] = testCases.map((tc) => ({
+          testCaseId: tc.id,
+          label: tc.label,
+          isHidden: tc.isHidden,
+          verdict: 'COMPILE_ERROR',
+          durationMs: compileRes.durationMs,
+          errorMessage: compileErrorMsg,
+        }));
+        return {
+          results,
+          functionalScore: 0,
+          passedCount: 0,
+          totalCount: testCases.length,
+          avgRuntimeMs: compileRes.durationMs,
+          executionStatus: 'ERROR',
+        };
+      }
+
+      const fqcn = packageName ? `${packageName}.${className}` : className;
+      runCmd = 'java';
+      runArgs = ['-Xmx128m', '-cp', tmpDir, fqcn];
+      caseTimeoutMs = JAVA_EXECUTION_TIMEOUT_MS;
+    }
+
+    const results: ExecutionCaseResult[] = [];
+    let passedCount = 0;
+    let totalRuntime = 0;
+
+    for (const tc of testCases) {
+      const runOut = await runSubprocess(runCmd, runArgs, tmpDir, tc.input, caseTimeoutMs);
+      if (runOut.spawnErrorCode === 'ENOENT' && language !== 'javascript') {
+        return await executeViaRemoteSandbox(language, sourceCode, testCases);
+      }
+      totalRuntime += runOut.durationMs;
+
+      const actual = normalizeOutput(runOut.stdout);
+      const expected = normalizeOutput(tc.expectedOutput);
+
+      let verdict: ExecutionVerdict = 'FAIL';
+      let errorMessage: string | undefined;
+
+      if (runOut.timedOut) {
+        verdict = 'TLE';
+        errorMessage = `Time limit exceeded (${caseTimeoutMs}ms)`;
+      } else if (runOut.spawnErrorCode === 'ENOENT') {
+        verdict = 'UNSUPPORTED';
+        errorMessage = `Runtime binary (${runCmd}) was not found on this host.`;
+      } else if (runOut.signal) {
+        verdict = 'RUNTIME_ERROR';
+        errorMessage = runOut.stderr.trim() || `Terminated by signal ${runOut.signal}`;
+      } else if (runOut.code !== 0) {
+        verdict = 'RUNTIME_ERROR';
+        errorMessage = runOut.stderr.trim() || `Exited with status ${runOut.code}`;
+      } else if (actual === expected) {
+        verdict = 'PASS';
+        passedCount++;
+      } else {
+        verdict = 'FAIL';
+      }
+
+      results.push({
+        testCaseId: tc.id,
+        label: tc.label,
+        isHidden: tc.isHidden,
+        verdict,
+        durationMs: runOut.durationMs,
+        inputPreview: tc.isHidden ? undefined : tc.input,
+        expectedOutput: tc.isHidden ? undefined : expected,
+        actualOutput: tc.isHidden ? undefined : actual,
+        errorMessage: tc.isHidden && verdict === 'FAIL' ? 'Hidden test case mismatch' : errorMessage,
+      });
+    }
+
+    const totalCount = testCases.length;
+    const functionalScore = Math.round((passedCount / totalCount) * 1000) / 10;
+    const avgRuntimeMs = Math.round(totalRuntime / totalCount);
+
+    let executionStatus: 'PASSED' | 'PARTIAL' | 'FAILED' | 'ERROR' = 'FAILED';
+    if (passedCount === totalCount) executionStatus = 'PASSED';
+    else if (passedCount > 0) executionStatus = 'PARTIAL';
+    else if (results.some((r) => r.verdict === 'RUNTIME_ERROR' || r.verdict === 'TLE')) {
+      executionStatus = 'ERROR';
+    }
+
+    return {
+      results,
+      functionalScore,
+      passedCount,
+      totalCount,
+      avgRuntimeMs,
+      executionStatus,
+    };
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+}
