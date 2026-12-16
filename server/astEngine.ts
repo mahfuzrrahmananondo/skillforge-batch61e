@@ -78,3 +78,18 @@ function stripCommentsAndNormalize(code: string, language: Language): string {
 }
 
 /**
+ * Converts source code into a normalized structural AST token sequence.
+ * Local variable and function identifiers are canonicalized into structural roles
+ * ($ID_DECL, $ID_CALL, $ID_REF) so variable renaming does not evade similarity checks.
+ */
+export function tokenizeNormalizedAst(sourceCode: string, language: Language): string[] {
+  const cleaned = stripCommentsAndNormalize(sourceCode, language);
+  const rawTokens: string[] = [];
+  let i = 0;
+
+  while (i < cleaned.length) {
+    const ch = cleaned[i];
+
+    // Skip whitespace
+    if (/\s/.test(ch)) {
+      i++;
